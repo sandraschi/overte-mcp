@@ -30,7 +30,8 @@ rather than left to compound (see Audit findings below).
 
 ## 2026-12-04: live headless verification (Claude)
 
-- `just e2e-headless` against Overte 2026.04.1 on Goliath: **20/20**. Agent mode,
+- `just e2e-headless` against Overte 2026.04.1 on Goliath: **20/20**; Goliath then
+  upgraded to 2026.10.1 and re-run: **20/20**. Agent mode,
   `can_rez` true, spawn/read/edit/nearby/inject/delete, fixture refusal without position,
   permanent entity survives a full domain restart, bridge reconnects by itself.
 - The first run failed at "bridge connected": `bridge/install` wrote persistent scripts to

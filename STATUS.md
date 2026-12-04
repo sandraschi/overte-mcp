@@ -1,6 +1,6 @@
 # Status — overte-mcp
 
-**Status**: v0.2.2. `overte_domain_status`, spawn and script inject were verified live on 2026-07-30 through an Interface-hosted bridge. **2026-10-31: headless bridge implemented** (bridge runs as a domain persistent script on an assignment-client, no GUI) and the simulated-success fallbacks were removed. **2026-10-31 assfix (SOTA 0 → 95 self-assessed):** 12 MCP tools, backend LLM proxy (`/api/llm/*`) with the dashboard fully behind it, Inbox page, domain switcher + hero actions, e2e green on Goliath (29 passed), ruff + format + pyright + biome + tsc all clean, MCPB audit `clean, BROKEN 0`. **2026-12-04: headless mode verified live** against Overte 2026.04.1 on Goliath, `just e2e-headless` 20/20 (see "Live headless run" below); the run found and fixed a bug that had kept the bridge from ever installing. FastAPI backend, React dashboard, Tauri 2.0 native wrapper.
+**Status**: v0.2.2. `overte_domain_status`, spawn and script inject were verified live on 2026-07-30 through an Interface-hosted bridge. **2026-10-31: headless bridge implemented** (bridge runs as a domain persistent script on an assignment-client, no GUI) and the simulated-success fallbacks were removed. **2026-10-31 assfix (SOTA 0 → 95 self-assessed):** 12 MCP tools, backend LLM proxy (`/api/llm/*`) with the dashboard fully behind it, Inbox page, domain switcher + hero actions, e2e green on Goliath (29 passed), ruff + format + pyright + biome + tsc all clean, MCPB audit `clean, BROKEN 0`. **2026-12-04: headless mode verified live** on Goliath, `just e2e-headless` 20/20 against Overte 2026.04.1 and again 20/20 after upgrading to 2026.10.1 (see "Live headless run" below); the run found and fixed a bug that had kept the bridge from ever installing. FastAPI backend, React dashboard, Tauri 2.0 native wrapper.
 
 **Repo**: `D:\Dev\repos\overte-mcp`
 **Ports**: Backend 11110, Frontend 11111, Overte domain-server admin 40100
@@ -54,7 +54,10 @@ connected; callers that only checked `status` believed entities existed.
 ## Live headless run (2026-12-04)
 
 `just e2e-headless` against Overte 2026.04.1 (domain-server + `assignment-client -n 9`,
-no Interface): **20/20 PASS**, report `reports/headless-e2e.json`. Answers to the open
+no Interface): **20/20 PASS**. Goliath then upgraded to **Overte 2026.10.1** (official
+installer, unsigned like every Overte release, SHA-256 `7213A117CA4B1C380ACDE0E9A153ACF46DC9E42233419955EBD3DDA5DCD63CB6`)
+and re-run: **20/20 PASS**, including restart + reconnect (upstream #2156, sporadic
+script-engine crash on server restart, did not show). Report `reports/headless-e2e.json`. Answers to the open
 questions from 2026-10-31:
 
 - Persistent-script agent gets `can_rez: true`: **yes**.
@@ -74,7 +77,7 @@ waited 180 s for an agent that was never assigned). Read and write now use
 acknowledges and drops writes.
 
 **Finding, not fixed (needs a decision):** entities spawned with `permanent=False` also
-read back `lifetime: -1`. The backend sends no lifetime and Overte's default for
+read back `lifetime: -1` (on both 2026.04.1 and 2026.10.1). The backend sends no lifetime and Overte's default for
 script-created entities is -1, so the flag changes nothing and every spawn persists. Tool
 descriptions now say so. Making non-permanent spawns expire (a default finite lifetime)
 would change behaviour, so it is left open below.
@@ -182,7 +185,7 @@ Chat (backend LLM proxy, 4 personalities), Settings (proxy-based LLM detect + GP
 - [x] **Run `just e2e-headless` on Goliath** - 20/20 on 2026-12-04, recorded above and in ASSESSMENT.md
 - [ ] Bridge stress-test (`scripts/bridge-stress-test.ps1`) against the headless bridge
 - [x] Verify world persistence: spawn with `permanent=True`, restart domain-server, confirm reload - passed 2026-12-04
-- [ ] Upgrade Overte on Goliath 2026.04.1 -> 2026.10.1 (installer needs an elevation prompt) and re-run `just e2e-headless`. 2026.10.1 fixes script-engine crashes on world switch/shutdown (PR2305) and script timer reliability (PR2104); known issue #2156 (sporadic script-engine crash on server restart) is still open, so watch the bridge reconnect check. Docker image `overte/overte-server:2026.10.1` is an alternative for CI-style runs.
+- [x] Upgrade Overte on Goliath 2026.04.1 -> 2026.10.1 and re-run `just e2e-headless` - done 2026-12-04, 20/20. Original note: 2026.10.1 fixes script-engine crashes on world switch/shutdown (PR2305) and script timer reliability (PR2104); known issue #2156 (sporadic script-engine crash on server restart) is still open, so watch the bridge reconnect check. Docker image `overte/overte-server:2026.10.1` is an alternative for CI-style runs.
 - [ ] Decide `permanent=False` semantics (see finding above): keep "everything persists" or give non-permanent spawns a finite default lifetime
 - [ ] One bridge slot: `/api/overte/ws` keeps a single `_active_ws`; an Interface bridge and the agent bridge replace each other. Support both (route avatar calls to interface, the rest to agent) and add a handshake token
 - [ ] Tool gaps: zone/skybox entities (needed for the living-room panorama), scene import (JSON/glTF in one call), content-set backup/restore (`models.json.gz`), domain permissions, forwarding entity script errors through the bridge, pick filters on nearby (Overte PR1608)

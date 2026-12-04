@@ -48,7 +48,7 @@ class EntitySpawnInput(BaseModel):
     permanent: bool = Field(
         default=False,
         description=(
-            "If True, sets lifetime=-1 explicitly. Note: as of Overte 2026.04.1 script-created "
+            "If True, sets lifetime=-1 explicitly. Note: in Overte 2026.04.1 and 2026.10.1 script-created "
             "entities already default to lifetime=-1, so entities persist across domain-server "
             "restarts either way (verified live 2026-12-04). Delete what you do not want kept."
         ),
