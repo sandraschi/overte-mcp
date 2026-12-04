@@ -281,7 +281,13 @@ async def overte_entity_spawn(
     ] = None,
     permanent: Annotated[
         bool,
-        Field(description="If True, entity persists across domain-server restarts (lifetime=-1)."),
+        Field(
+            description=(
+                "Sets lifetime=-1 explicitly. Overte already defaults script-created entities "
+                "to lifetime=-1, so spawned entities persist across restarts either way; "
+                "delete what you do not want kept."
+            )
+        ),
     ] = False,
     parent_id: Annotated[
         str | None,

@@ -1718,8 +1718,14 @@ async def get_bridge_status():
     }
 
 
+# Persistent scripts are a *content* setting (describe-settings marks them
+# content_setting: true). Overte serves those only at /content-settings.json; a POST of
+# them to /settings.json is answered {"status": "success"} and silently dropped.
+_CONTENT_SETTINGS = "/content-settings.json"
+
+
 async def _read_domain_settings(client: httpx.AsyncClient) -> dict[str, Any]:
-    r = await client.get(f"{_domain_admin_base()}/settings.json")
+    r = await client.get(f"{_domain_admin_base()}{_CONTENT_SETTINGS}")
     if r.status_code == 401:
         raise HTTPException(
             status_code=401,
@@ -1730,19 +1736,43 @@ async def _read_domain_settings(client: httpx.AsyncClient) -> dict[str, Any]:
     return data.get("values", data)
 
 
+def _script_rows(values: dict[str, Any]) -> list[dict[str, Any]]:
+    # An empty table comes back as "" rather than [].
+    rows = (values.get("scripts") or {}).get("persistent_scripts") or []
+    return [r for r in rows if isinstance(r, dict)] if isinstance(rows, list) else []
+
+
 async def _write_persistent_scripts(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Write the persistent-script table and read it back. The domain-server answers
+    success even for settings it ignored, so the read-back is the real check."""
     async with httpx.AsyncClient(timeout=10.0, auth=_domain_admin_auth()) as client:
         r = await client.post(
-            f"{_domain_admin_base()}/settings.json",
+            f"{_domain_admin_base()}{_CONTENT_SETTINGS}",
             json={"scripts": {"persistent_scripts": rows}},
         )
         if r.status_code == 401:
             raise HTTPException(status_code=401, detail="domain-server admin API returned 401")
         r.raise_for_status()
         try:
-            return r.json()
+            result = r.json()
         except Exception:
-            return {"raw": r.text}
+            result = {"raw": r.text}
+        wanted = sorted(str(row.get("url")) for row in rows)
+        stored: list[str] = []
+        for _ in range(10):
+            try:
+                stored = sorted(
+                    str(row.get("url")) for row in _script_rows(await _read_domain_settings(client))
+                )
+                if stored == wanted:
+                    return result
+            except (httpx.HTTPError, HTTPException):
+                pass  # the domain-server may be restarting to apply the change
+            await asyncio.sleep(1.0)
+        raise HTTPException(
+            status_code=502,
+            detail=f"domain-server accepted the write but persistent_scripts reads back as {stored}, expected {wanted}",
+        )
 
 
 @app.post("/api/overte/bridge/install")
@@ -1760,7 +1790,7 @@ async def install_bridge(data: dict | None = None):
         raise HTTPException(
             status_code=502, detail=f"domain_unreachable: {_domain_admin_base()} ({e})"
         ) from e
-    rows = list((values.get("scripts") or {}).get("persistent_scripts") or [])
+    rows = _script_rows(values)
     if any(r.get("url") == url for r in rows):
         return {
             "status": "success",
@@ -1799,7 +1829,7 @@ async def uninstall_bridge(data: dict | None = None):
         raise HTTPException(
             status_code=502, detail=f"domain_unreachable: {_domain_admin_base()} ({e})"
         ) from e
-    rows = list((values.get("scripts") or {}).get("persistent_scripts") or [])
+    rows = _script_rows(values)
     kept = [r for r in rows if r.get("url") != url]
     if len(kept) == len(rows):
         return {"status": "success", "changed": False, "persistent_scripts": rows}

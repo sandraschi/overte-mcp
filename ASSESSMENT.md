@@ -28,6 +28,25 @@ rather than left to compound (see Audit findings below).
 
 ---
 
+## 2026-12-04: live headless verification (Claude)
+
+- `just e2e-headless` against Overte 2026.04.1 on Goliath: **20/20**. Agent mode,
+  `can_rez` true, spawn/read/edit/nearby/inject/delete, fixture refusal without position,
+  permanent entity survives a full domain restart, bridge reconnects by itself.
+- The first run failed at "bridge connected": `bridge/install` wrote persistent scripts to
+  `/settings.json`, which acknowledges and drops content settings. Fixed to use
+  `/content-settings.json` with a read-back check (502 if the write did not stick).
+  This bug had kept the headless bridge from ever installing; the 2026-10-31 harness could
+  not catch it because it mocked the domain.
+- Finding left open: `permanent=False` has no effect, every spawn persists (Overte default
+  lifetime -1). Descriptions corrected; semantics are a decision for the owner.
+- Also: runtime deps slimmed (gsplat/torch, scipy, trimesh, plyfile moved to an optional
+  `splat` extra, nothing in `src/` imports them; pytest moved to dev), MCP tools now follow
+  `PORT`/`MCP_PORT` instead of a hardcoded 11110, stale local `master` branch deleted,
+  `TODO.md` removed again (its items were all already in `STATUS.md`).
+- Direction: candidate to fold into the planned `vrcraft` as its Overte driver; the bridge
+  script carries over as is. See `STATUS.md` Remaining for the open gaps.
+
 ## 2026-10-31: headless bridge and no more simulated success
 
 Assessed from gamecraft (docs/LLM_AS_GAME_DESIGNER.md 6.1) and fixed the same night.

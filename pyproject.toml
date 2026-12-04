@@ -12,9 +12,12 @@ dependencies = [
     "httpx>=0.27.0",
     "pydantic>=2.6.0",
     "python-dotenv>=1.0.1",
-    "pytest>=8.0.0",
-    "pytest-asyncio>=0.23.0",
-    "ruff>=0.16.0,<0.17",
+]
+
+[project.optional-dependencies]
+# Offline asset scripts only (scripts/splat_to_glb_converter.py etc.); the server never
+# imports these. gsplat pulls in torch, so keep it out of the default install.
+splat = [
     "gsplat>=1.0",
     "scipy>=1.18.0",
     "trimesh>=4.12.2",
@@ -49,6 +52,8 @@ ignore = ["E501"]
 
 [dependency-groups]
 dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.23.0",
     "pillow>=12.3.0",
     "pyinstaller>=6.21.0",
     "pyright>=1.1.414",

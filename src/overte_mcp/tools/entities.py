@@ -10,6 +10,7 @@ simulated mode. See docs/ARCHITECTURE.md.
 """
 
 import logging
+import os
 from typing import Any
 
 import httpx
@@ -26,7 +27,11 @@ from . import _error_response
 
 logger = logging.getLogger(__name__)
 
-_LOCAL_API = "http://127.0.0.1:11110/api/overte"
+# Same port resolution as http_server.start_server (PORT, then MCP_PORT, then 11110), so
+# the MCP tools keep reaching their own backend when the port is moved.
+_LOCAL_API = (
+    f"http://127.0.0.1:{os.environ.get('PORT') or os.environ.get('MCP_PORT') or '11110'}/api/overte"
+)
 
 
 async def spawn_entity_impl(input_data: EntitySpawnInput) -> dict[str, Any]:

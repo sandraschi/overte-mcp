@@ -1,10 +1,10 @@
 # Status — overte-mcp
 
-**Status**: v0.2.2. `overte_domain_status`, spawn and script inject were verified live on 2026-07-30 through an Interface-hosted bridge. **2026-10-31: headless bridge implemented** (bridge runs as a domain persistent script on an assignment-client, no GUI) and the simulated-success fallbacks were removed. **2026-10-31 assfix (SOTA 0 → 95 self-assessed):** 12 MCP tools, backend LLM proxy (`/api/llm/*`) with the dashboard fully behind it, Inbox page, domain switcher + hero actions, e2e green on Goliath (29 passed), ruff + format + pyright + biome + tsc all clean, MCPB audit `clean, BROKEN 0`. Headless mode is verified against a protocol harness only; the live run against a real Overte domain is still pending (see "Headless bridge" below). FastAPI backend, React dashboard, Tauri 2.0 native wrapper.
+**Status**: v0.2.2. `overte_domain_status`, spawn and script inject were verified live on 2026-07-30 through an Interface-hosted bridge. **2026-10-31: headless bridge implemented** (bridge runs as a domain persistent script on an assignment-client, no GUI) and the simulated-success fallbacks were removed. **2026-10-31 assfix (SOTA 0 → 95 self-assessed):** 12 MCP tools, backend LLM proxy (`/api/llm/*`) with the dashboard fully behind it, Inbox page, domain switcher + hero actions, e2e green on Goliath (29 passed), ruff + format + pyright + biome + tsc all clean, MCPB audit `clean, BROKEN 0`. **2026-12-04: headless mode verified live** against Overte 2026.04.1 on Goliath, `just e2e-headless` 20/20 (see "Live headless run" below); the run found and fixed a bug that had kept the bridge from ever installing. FastAPI backend, React dashboard, Tauri 2.0 native wrapper.
 
 **Repo**: `D:\Dev\repos\overte-mcp`
 **Ports**: Backend 11110, Frontend 11111, Overte domain-server admin 40100
-**Updated**: 2026-11-01
+**Updated**: 2026-12-04
 
 ## Runtime
 
@@ -51,7 +51,35 @@ connected; callers that only checked `status` believed entities existed.
 - `tests/bridge_harness/run_harness.py`: 14/14. Runs the real bridge script under Node
   in a fake agent engine against the real backend. Found and fixed the filtered-read bug.
 
-**Not verified yet:**
+## Live headless run (2026-12-04)
+
+`just e2e-headless` against Overte 2026.04.1 (domain-server + `assignment-client -n 9`,
+no Interface): **20/20 PASS**, report `reports/headless-e2e.json`. Answers to the open
+questions from 2026-10-31:
+
+- Persistent-script agent gets `can_rez: true`: **yes**.
+- Registering the bridge restarts the domain and starts the agent: **yes**, once the write
+  goes to the right endpoint (see bug below).
+- `WebSocket` from the agent to localhost works: **yes**.
+- `permanent=True` entities survive a domain-server + assignment-client restart: **yes**;
+  the bridge reconnects on its own after the restart.
+
+**Bug found and fixed:** `bridge/install` posted `scripts.persistent_scripts` to
+`/settings.json`. Overte marks persistent scripts `content_setting: true` and only serves
+them at `/content-settings.json`; the domain answered `{"status": "success"}` to the wrong
+endpoint and dropped the write, so the bridge was never actually registered (the first run
+waited 180 s for an agent that was never assigned). Read and write now use
+`/content-settings.json`, and the install reads the table back after writing and returns
+502 if it did not stick. Unit tests now use a stateful fake domain, including one that
+acknowledges and drops writes.
+
+**Finding, not fixed (needs a decision):** entities spawned with `permanent=False` also
+read back `lifetime: -1`. The backend sends no lifetime and Overte's default for
+script-created entities is -1, so the flag changes nothing and every spawn persists. Tool
+descriptions now say so. Making non-permanent spawns expire (a default finite lifetime)
+would change behaviour, so it is left open below.
+
+**Not verified yet (historical list from 2026-10-31, answered above):**
 - `just e2e-headless` against a real Overte install. Open questions it
   answers: does the persistent-script agent get `can_rez` true; does posting
   `scripts.persistent_scripts` via `/settings.json` restart the domain-server and start
@@ -66,9 +94,10 @@ connected; callers that only checked `status` believed entities existed.
 | `overte_domain_status` | **Real & verified** (2026-07-30) — calls live domain-server at localhost:40100. `/nodes.json` returns `{"nodes":[...]}`, `/settings.json` returns full settings tree. |
 | `overte_entity_spawn` | **Real & verified** (2026-07-30) — spawned Box entity in-world via WebSocket bridge. Supports `permanent=True` for cross-restart persistence. Returns `source: "live"` with real entity UUID. |
 | `overte_script_inject` | **Verified live** (2026-07-30) — injected dance-script.js onto entity `{717ad8f1-...}` via WebSocket bridge. Entity bobs up/down + spins. |
-| `overte_bridge_status` / `overte_bridge_install` | New 2026-10-31. Unit + protocol-harness tested; **not yet run against a live domain**. |
-| `overte_entity_update` / `delete` / `animate` | Live-only entity lifecycle (assfix 2026-10-31). Covered by unit + e2e gates; in-world run pending a live domain. |
-| `overte_nearby_entities` / `fixture_spawn` | Live world search + gripper fixtures (assfix 2026-10-31). Same verification state. |
+| `overte_bridge_status` / `overte_bridge_install` | **Verified live headless** (2026-12-04, after the content-settings fix). |
+| `overte_entity_update` / `delete` | **Verified live headless** (2026-12-04): edit visible on read-back, delete gone on read-back. |
+| `overte_entity_animate` | Live-only; not covered by the e2e yet. |
+| `overte_nearby_entities` / `fixture_spawn` | Nearby **verified live headless** (2026-12-04). Fixture verified to refuse without position in agent mode; fixture spawn with position not yet run live. |
 | `overte_sampling_assist` | Sampling-assisted plans when the host supports it. |
 | `overte_shutdown` | Orderly self-termination + `POST /api/shutdown` (assfix 2026-10-31). |
 
@@ -150,9 +179,16 @@ Chat (backend LLM proxy, 4 personalities), Settings (proxy-based LLM detect + GP
 - [ ] End-to-end: spawn contemporary-living-room panorama skybox + collider mesh in Overte
 - [ ] SPZ→PLY: `pip install` Niantic's `nianticlabs/spz` Python library on Goliath (needs C++ toolchain + libz), decode the Marble `.spz` directly, feed output to `scripts/ply_to_glb.py` — no SuperSplat GUI roundtrip needed
 - [ ] ~~NGSP parser: complete Python parser for the NGSP v2 binary format~~ — not needed, use Niantic's official library instead (see 3DGS pipeline section)
-- [ ] **Run `just e2e-headless` on Goliath** (headless bridge live verification, includes the persistence check below). Then record the result here and in ASSESSMENT.md.
+- [x] **Run `just e2e-headless` on Goliath** - 20/20 on 2026-12-04, recorded above and in ASSESSMENT.md
 - [ ] Bridge stress-test (`scripts/bridge-stress-test.ps1`) against the headless bridge
-- [ ] Verify world persistence: spawn with `permanent=True`, restart domain-server, confirm reload from `models.json.gz` (automated in `scripts/headless_e2e.py`)
+- [x] Verify world persistence: spawn with `permanent=True`, restart domain-server, confirm reload - passed 2026-12-04
+- [ ] Upgrade Overte on Goliath 2026.04.1 -> 2026.10.1 (installer needs an elevation prompt) and re-run `just e2e-headless`. 2026.10.1 fixes script-engine crashes on world switch/shutdown (PR2305) and script timer reliability (PR2104); known issue #2156 (sporadic script-engine crash on server restart) is still open, so watch the bridge reconnect check. Docker image `overte/overte-server:2026.10.1` is an alternative for CI-style runs.
+- [ ] Decide `permanent=False` semantics (see finding above): keep "everything persists" or give non-permanent spawns a finite default lifetime
+- [ ] One bridge slot: `/api/overte/ws` keeps a single `_active_ws`; an Interface bridge and the agent bridge replace each other. Support both (route avatar calls to interface, the rest to agent) and add a handshake token
+- [ ] Tool gaps: zone/skybox entities (needed for the living-room panorama), scene import (JSON/glTF in one call), content-set backup/restore (`models.json.gz`), domain permissions, forwarding entity script errors through the bridge, pick filters on nearby (Overte PR1608)
+- [ ] Split `http_server.py` (about 1,880 lines, 49 routes) into routers
+- [ ] Large assets tracked in git (`models/`, about 83 MB incl. a 67 MB `.spz`): move to LFS or the model depot
+- [ ] Pre-existing `ruff format` drift in four test files (`tests/bridge_harness/run_harness.py`, `tests/e2e/test_e2e.py`, `tests/unit/test_llm_proxy.py`, `tests/unit/test_tools.py`)
 - [ ] Explore Overte's own Create app (tablet Ctrl+E) — entity palette, lighting/sky controls, as a sanity check against what the MCP tools do programmatically
 
 ### Lower priority
