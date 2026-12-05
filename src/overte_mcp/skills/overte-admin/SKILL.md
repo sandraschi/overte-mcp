@@ -79,6 +79,29 @@ supports it; falls back to a static plan otherwise. Parameters: `goal`.
 Orderly self-termination for agents and the fleet launcher. Responds immediately,
 then exits the process ~500 ms later. Parameters: `confirm` (must be True).
 
+### overte_zone_spawn (MUTATING)
+Sky and light for an area: Zone entity with skybox (panorama URL or flat color), sun,
+ambient light, haze. Parameters: `position` (required), `dimensions`, `skybox_url`,
+`skybox_color`, `key_light_*`, `ambient_intensity`, `ambient_url`, `haze`.
+
+### overte_scene_import (MUTATING)
+Many entities in one call, parents first, `id`/`parentID` remapped. Pass `entities`
+(list or an Overte export's `Entities`) or `url`; `offset`, `name_prefix` optional. A
+failure part-way lists what was created so you can delete it.
+
+### overte_content_backups (READ_ONLY), overte_content_backup_create (MUTATING), overte_content_backup_restore (DESTRUCTIVE), overte_content_backup_delete (DESTRUCTIVE)
+The domain's own content archives. **Take a backup before risky edits**, restore with
+`confirm=True` only when the user asked for it: restore replaces everything built since.
+
+### overte_domain_permissions (READ_ONLY), overte_domain_permissions_set (MUTATING)
+Standard ranks anonymous / friends / localhost / logged-in. Opening anonymous or
+logged-in makes the domain reachable by strangers: confirm with the user first.
+
+### overte_script_status (READ_ONLY)
+Server-script run state and error. Needs the Interface bridge; headless it answers
+`needs_interface_bridge` (the agent would crash on this call). Headless, use a
+heartbeat in `userData` instead.
+
 ## REST-only endpoints (not MCP tools - use the webapp or call these directly)
 
 The model/texture depot and backup system exist only as FastAPI routes on the gateway (port

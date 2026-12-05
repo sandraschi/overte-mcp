@@ -163,6 +163,13 @@ class NearbyEntitiesInput(BaseModel):
         default=None, description="Search center. Omit to search around the local user's avatar."
     )
     radius: float = Field(default=20.0, description="Search radius in meters")
+    entity_type: str | None = Field(
+        default=None,
+        description="Only this entity type (Box, Sphere, Shape, Model, Zone, Light, Text, Web, ...). Uses Entities.findEntitiesByType.",
+    )
+    name_contains: str | None = Field(
+        default=None, description="Only entities whose name contains this text (case-insensitive)."
+    )
 
 
 class ScriptInjectInput(BaseModel):
@@ -170,6 +177,110 @@ class ScriptInjectInput(BaseModel):
     script_url: str = Field(..., description="JavaScript behavior script URL")
     script_data: dict[str, Any] = Field(
         default_factory=dict, description="Metadata parameters to inject into the script scope"
+    )
+    server: bool = Field(
+        default=False,
+        description=(
+            "False: client entity script (`script`, runs in each visitor's Interface). True: "
+            "server entity script (`serverScripts`, runs once on the domain's "
+            "entity-script-server; its run state and errors are readable with script status)."
+        ),
+    )
+
+
+class ZoneSpawnInput(BaseModel):
+    name: str = Field(default="Zone", description="Entity name")
+    position: list[float] = Field(..., description="Zone center X, Y, Z")
+    dimensions: list[float] = Field(
+        default=[50.0, 50.0, 50.0], description="Zone box size in meters; effects apply inside"
+    )
+    skybox_url: str | None = Field(
+        default=None,
+        description="Skybox image URL: an equirectangular panorama (2:1) or a cube map. Omit for a flat skybox_color.",
+    )
+    skybox_color: list[float] = Field(
+        default=[1.0, 1.0, 1.0],
+        description="Skybox tint as 0.0-1.0 RGB (white = image unchanged). Since Overte 2026.10.1 colors are treated as sRGB, slightly darker than before.",
+    )
+    key_light_color: list[float] = Field(
+        default=[1.0, 1.0, 1.0], description="Sun color, 0.0-1.0 RGB"
+    )
+    key_light_intensity: float = Field(default=1.0, description="Sun intensity")
+    key_light_direction: list[float] = Field(
+        default=[0.0, -1.0, 0.0], description="Sun direction vector (pointing from sun to ground)"
+    )
+    ambient_intensity: float | None = Field(
+        default=None, description="Ambient light intensity. Omit to inherit."
+    )
+    ambient_url: str | None = Field(
+        default=None,
+        description="Ambient light map URL. Omit to light from the skybox when skybox_url is set.",
+    )
+    haze: bool = Field(default=False, description="Enable distance haze")
+    extra_properties: dict[str, Any] | None = Field(
+        default=None, description="Additional Zone properties merged in verbatim"
+    )
+
+
+class SceneImportInput(BaseModel):
+    entities: list[dict[str, Any]] | None = Field(
+        default=None,
+        description=(
+            "Entity property objects. Either a plain list or the `Entities` array of an Overte "
+            "export (Create app > Export). `id`/`parentID` pairs inside the set are remapped "
+            "to the new entities, so hierarchies survive."
+        ),
+    )
+    url: str | None = Field(
+        default=None,
+        description='URL (or depot path under this server) of an Overte export JSON: {"Entities": [...]}. Used when `entities` is omitted.',
+    )
+    offset: list[float] = Field(
+        default=[0.0, 0.0, 0.0],
+        description="Added to the position of every root entity (children keep their parent-relative placement)",
+    )
+    name_prefix: str | None = Field(
+        default=None, description="Prefix added to every imported entity's name"
+    )
+
+
+class ContentBackupCreateInput(BaseModel):
+    name: str = Field(..., description="Backup name (letters, digits, - and _)")
+
+
+class ContentBackupRestoreInput(BaseModel):
+    confirm: bool = Field(
+        default=False,
+        description="Must be true. Restoring REPLACES the domain's current entities, asset mappings and content settings.",
+    )
+
+
+PERMISSION_FLAGS = (
+    "id_can_connect",
+    "id_can_rez",
+    "id_can_rez_tmp",
+    "id_can_rez_avatar_entities",
+    "id_can_write_to_asset_server",
+    "id_can_adjust_locks",
+    "id_can_kick",
+    "id_can_replace_content",
+    "id_can_connect_past_max_capacity",
+    "id_can_get_and_set_private_user_data",
+    "id_can_view_asset_urls",
+)
+
+STANDARD_RANKS = ("anonymous", "friends", "localhost", "logged-in")
+
+
+class PermissionsSetInput(BaseModel):
+    rank: str = Field(..., description="Standard rank: anonymous, friends, localhost, or logged-in")
+    permissions: dict[str, bool] = Field(
+        ...,
+        description=(
+            'Flags to change, e.g. {"id_can_connect": true, "id_can_rez": false}. Known: '
+            + ", ".join(PERMISSION_FLAGS)
+            + ". Flags not given are left as they are."
+        ),
     )
 
 

@@ -117,7 +117,15 @@ async def animate_entity_impl(input_data: EntityAnimateInput) -> dict[str, Any]:
 
 async def find_nearby_entities_impl(input_data: NearbyEntitiesInput) -> dict[str, Any]:
     """Search real in-world entities near a point (default: the local user)."""
-    return await _post("/nearby", {"position": input_data.position, "radius": input_data.radius})
+    return await _post(
+        "/nearby",
+        {
+            "position": input_data.position,
+            "radius": input_data.radius,
+            "entity_type": input_data.entity_type,
+            "name_contains": input_data.name_contains,
+        },
+    )
 
 
 async def spawn_fixture_impl(input_data: FixtureSpawnInput) -> dict[str, Any]:

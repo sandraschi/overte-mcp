@@ -23,5 +23,6 @@ async def inject_script_impl(input_data: ScriptInjectInput) -> dict[str, Any]:
         "entity_id": input_data.entity_id,
         "script_url": input_data.script_url,
         "script_data": input_data.script_data,
+        "server": input_data.server,
     }
     return await _post("/inject", payload)

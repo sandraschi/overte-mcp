@@ -43,6 +43,9 @@ reports/
 # Generated backup archives (data/scripts, data/textures, models/ are tracked; the zip
 # snapshots of them are regenerable runtime artifacts, not source)
 data/backups/
+# Bridge handshake token (generated per install, see bridge_hub.py)
+data/.bridge_token
+data/scripts/_e2e-*
 
 # Tauri
 native/target/

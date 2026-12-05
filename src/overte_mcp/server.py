@@ -32,6 +32,17 @@ from .tools.entities import (
     update_entity_impl,
 )
 from .tools.scripting import inject_script_impl
+from .tools.world import (
+    create_content_backup_impl,
+    delete_content_backup_impl,
+    get_permissions_impl,
+    import_scene_impl,
+    list_content_backups_impl,
+    restore_content_backup_impl,
+    script_status_impl,
+    set_permissions_impl,
+    spawn_zone_impl,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -40,6 +51,13 @@ _MUTATING: dict[str, bool] = {}
 _DESTRUCTIVE: dict[str, bool] = {}
 
 _STARTED = datetime.datetime.now(datetime.timezone.utc)
+
+try:
+    from importlib.metadata import version as _pkg_version
+
+    _VERSION = _pkg_version("overte-mcp")
+except Exception:
+    _VERSION = "unknown"
 
 
 # -- Lifespan (constructor-injected: this FastMCP version has no mcp.lifespan() decorator) --
@@ -77,7 +95,7 @@ def get_server_info() -> dict:
     """Server metadata and uptime."""
     return {
         "name": "overte-mcp",
-        "version": "0.2.0",
+        "version": _VERSION,
         "started_at": _STARTED.isoformat(),
         "uptime_seconds": int(
             (datetime.datetime.now(datetime.timezone.utc) - _STARTED).total_seconds()
@@ -366,12 +384,23 @@ async def overte_script_inject(
         dict[str, Any] | None,
         Field(description="Metadata parameters to inject into the script scope."),
     ] = None,
+    server: Annotated[
+        bool,
+        Field(
+            description=(
+                "False: client script (`script`, runs in each visitor's Interface). True: "
+                "server script (`serverScripts`, runs once on the domain's "
+                "entity-script-server; check it with overte_script_status)."
+            )
+        ),
+    ] = False,
     ctx: Any = None,
 ) -> dict:
     """Inject a JavaScript script to govern behavior of an in-world entity.
 
     Needs a connected bridge; without one it returns success=false
-    (bridge_not_connected), never a simulated confirmation.
+    (bridge_not_connected), never a simulated confirmation. Use server=True for logic that
+    must run without visitors; overte_script_status then reports whether it runs and why not.
 
     ## Return Format
     {"success": bool, "message": str, "data": {"source": str, "script": {...}}}
@@ -385,6 +414,7 @@ async def overte_script_inject(
             entity_id=entity_id,
             script_url=script_url,
             script_data=script_data or {},
+            server=server,
         )
     )
     success = result.get("status") == "success"
@@ -545,10 +575,18 @@ async def overte_nearby_entities(
         Field(description="Search center. Omit to search around the local user."),
     ] = None,
     radius: Annotated[float, Field(description="Search radius in meters.")] = 20.0,
+    entity_type: Annotated[
+        str | None,
+        Field(description="Only this type: Box, Sphere, Shape, Model, Zone, Light, Text, Web, ..."),
+    ] = None,
+    name_contains: Annotated[
+        str | None, Field(description="Only names containing this text (case-insensitive).")
+    ] = None,
     ctx: Any = None,
 ) -> dict:
     """Find real in-world entities near a point via Entities.findEntities - queries the
     live world, unlike a simple tracked-entity list. Live-only (bridge required).
+    Avatar entities of other users are not visible to scripts (Overte 2026.10.1+).
 
     ## Return Format
     {"success": bool, "message": str, "data": {"source": str, "items": [...], "count": int}}
@@ -557,7 +595,14 @@ async def overte_nearby_entities(
     overte_nearby_entities()
     overte_nearby_entities(position=[2000, 1995, 2016], radius=10)
     """
-    result = await find_nearby_entities_impl(NearbyEntitiesInput(position=position, radius=radius))
+    result = await find_nearby_entities_impl(
+        NearbyEntitiesInput(
+            position=position,
+            radius=radius,
+            entity_type=entity_type,
+            name_contains=name_contains,
+        )
+    )
     success = result.get("status") == "success"
     return {
         "success": success,
@@ -628,6 +673,294 @@ async def overte_fixture_spawn(
             "position": result.get("position"),
         },
     }
+
+
+def _wrap(result: dict, ok: str, fail: str, **data: Any) -> dict:
+    """Standard tool envelope from a backend result."""
+    success = result.get("status") == "success"
+    return {
+        "success": success,
+        "message": result.get("message") or (ok if success else fail),
+        "data": {k: result.get(v) for k, v in data.items()} if success else None,
+    }
+
+
+@mcp.tool(annotations=_MUTATING)
+async def overte_zone_spawn(
+    position: Annotated[list[float], Field(description="Zone center X, Y, Z.")],
+    name: Annotated[str, Field(description="Entity name.")] = "Zone",
+    dimensions: Annotated[
+        list[float], Field(description="Zone box size in meters; effects apply to visitors inside.")
+    ] = [50.0, 50.0, 50.0],
+    skybox_url: Annotated[
+        str | None,
+        Field(description="Equirectangular panorama (2:1) or cube map URL. Omit for a flat color."),
+    ] = None,
+    skybox_color: Annotated[
+        list[float], Field(description="Skybox tint, 0.0-1.0 RGB (white leaves the image as is).")
+    ] = [1.0, 1.0, 1.0],
+    key_light_color: Annotated[list[float], Field(description="Sun color, 0.0-1.0 RGB.")] = [
+        1.0,
+        1.0,
+        1.0,
+    ],
+    key_light_intensity: Annotated[float, Field(description="Sun intensity.")] = 1.0,
+    key_light_direction: Annotated[
+        list[float], Field(description="Sun direction (from sun toward ground).")
+    ] = [0.0, -1.0, 0.0],
+    ambient_intensity: Annotated[
+        float | None, Field(description="Ambient light intensity; omit to inherit.")
+    ] = None,
+    ambient_url: Annotated[
+        str | None,
+        Field(description="Ambient light map; defaults to the skybox image when one is set."),
+    ] = None,
+    haze: Annotated[bool, Field(description="Distance haze on/off.")] = False,
+    extra_properties: Annotated[
+        dict[str, Any] | None, Field(description="Extra Zone properties merged in verbatim.")
+    ] = None,
+    ctx: Any = None,
+) -> dict:
+    """Create a Zone: skybox (panorama image or flat color), sun, ambient light, haze.
+    Use it to give a world its sky and lighting, e.g. a World Labs panorama as skybox.
+    Live-only (bridge required).
+
+    ## Return Format
+    {"success": bool, "message": str, "data": {"entity_id": str, "properties": {...}}}
+
+    ## Examples
+    overte_zone_spawn(position=[0, 0, 0], skybox_url="http://127.0.0.1:11110/models/contemporary-living-room_pano.png")
+    overte_zone_spawn(position=[0, 0, 0], skybox_color=[0.1, 0.1, 0.3], key_light_intensity=0.3, haze=True)
+    """
+    body = {
+        "name": name,
+        "position": position,
+        "dimensions": dimensions,
+        "skybox_url": skybox_url,
+        "skybox_color": skybox_color,
+        "key_light_color": key_light_color,
+        "key_light_intensity": key_light_intensity,
+        "key_light_direction": key_light_direction,
+        "ambient_intensity": ambient_intensity,
+        "ambient_url": ambient_url,
+        "haze": haze,
+        "extra_properties": extra_properties,
+    }
+    result = await spawn_zone_impl(body)
+    return _wrap(
+        result,
+        "Zone created.",
+        "Failed to create zone.",
+        entity_id="entity_id",
+        properties="properties",
+    )
+
+
+@mcp.tool(annotations=_MUTATING)
+async def overte_scene_import(
+    entities: Annotated[
+        list[dict[str, Any]] | None,
+        Field(
+            description=(
+                "Entity property objects (Overte names: type, name, position, dimensions, "
+                "color, modelURL, parentID, ...), or the Entities array of an Overte export. "
+                "id/parentID pairs within the set are remapped so hierarchies survive."
+            )
+        ),
+    ] = None,
+    url: Annotated[
+        str | None,
+        Field(
+            description='http(s) URL of an Overte export JSON {"Entities": [...]}. Used if entities is omitted.'
+        ),
+    ] = None,
+    offset: Annotated[
+        list[float], Field(description="Added to every world position in the scene.")
+    ] = [0.0, 0.0, 0.0],
+    name_prefix: Annotated[
+        str | None, Field(description="Prefix for every imported entity name.")
+    ] = None,
+    ctx: Any = None,
+) -> dict:
+    """Build a whole scene in one call: many entities, parents before children. On a
+    failure part-way the error lists what was already created so it can be cleaned up.
+    Live-only (bridge required).
+
+    ## Return Format
+    {"success": bool, "message": str, "data": {"count": int, "entities": [{"old_id", "entity_id", "name", "type"}]}}
+
+    ## Examples
+    overte_scene_import(entities=[{"type": "Box", "name": "floor", "position": {"x": 0, "y": 0, "z": 0}, "dimensions": {"x": 10, "y": 0.1, "z": 10}}])
+    overte_scene_import(url="https://example.com/my-export.json", offset=[0, 0, -20], name_prefix="copy-")
+    """
+    result = await import_scene_impl(
+        {"entities": entities, "url": url, "offset": offset, "name_prefix": name_prefix}
+    )
+    return _wrap(
+        result, "Scene imported.", "Scene import failed.", count="count", entities="entities"
+    )
+
+
+@mcp.tool(annotations=_READ_ONLY)
+async def overte_content_backups(ctx: Any = None) -> dict:
+    """List the domain-server's own content archives (entities, asset mappings, content
+    settings), newest first, including automatic rolling backups. isCorrupted=true archives
+    cannot be restored. This is the domain's world content, not overte-mcp's local depots.
+
+    ## Return Format
+    {"success": bool, "message": str, "data": {"backups": [...], "count": int, "recovery": {...}}}
+
+    ## Examples
+    overte_content_backups()
+    """
+    result = await list_content_backups_impl()
+    return _wrap(
+        result,
+        f"{result.get('count', 0)} content backups.",
+        "Could not list content backups.",
+        backups="backups",
+        count="count",
+        recovery="recovery",
+        installed_content="installed_content",
+    )
+
+
+@mcp.tool(annotations=_MUTATING)
+async def overte_content_backup_create(
+    name: Annotated[str, Field(description="Backup name: letters, digits, - and _.")],
+    ctx: Any = None,
+) -> dict:
+    """Take a manual content backup on the domain-server now (before risky edits).
+
+    ## Return Format
+    {"success": bool, "message": str, "data": {"backup": {"id", "name", "createdAtMillis", ...}}}
+
+    ## Examples
+    overte_content_backup_create(name="before-redecorating")
+    """
+    result = await create_content_backup_impl(name)
+    return _wrap(result, "Backup created.", "Backup failed.", backup="backup")
+
+
+@mcp.tool(annotations=_DESTRUCTIVE)
+async def overte_content_backup_restore(
+    backup_id: Annotated[str, Field(description="Backup id from overte_content_backups.")],
+    confirm: Annotated[
+        bool, Field(description="Must be True: replaces the domain's current content.")
+    ] = False,
+    ctx: Any = None,
+) -> dict:
+    """Restore the domain's content from a backup. DESTRUCTIVE: everything built since is
+    replaced. Take a backup first with overte_content_backup_create.
+
+    ## Return Format
+    {"success": bool, "message": str, "data": {"backup_id": str}}
+
+    ## Examples
+    overte_content_backup_restore(backup_id="backup-before-redecorating-2026-12-05_20-01-00.zip", confirm=True)
+    """
+    result = await restore_content_backup_impl(backup_id, confirm)
+    return _wrap(result, "Restore started.", "Restore failed.", backup_id="backup_id")
+
+
+@mcp.tool(annotations=_DESTRUCTIVE)
+async def overte_content_backup_delete(
+    backup_id: Annotated[str, Field(description="Backup id from overte_content_backups.")],
+    ctx: Any = None,
+) -> dict:
+    """Delete one content backup archive from the domain-server. No undo.
+
+    ## Return Format
+    {"success": bool, "message": str, "data": {"deleted": str}}
+
+    ## Examples
+    overte_content_backup_delete(backup_id="backup-old-2026-11-01_10-00-00.zip")
+    """
+    result = await delete_content_backup_impl(backup_id)
+    return _wrap(result, "Backup deleted.", "Delete failed.", deleted="deleted")
+
+
+@mcp.tool(annotations=_READ_ONLY)
+async def overte_domain_permissions(ctx: Any = None) -> dict:
+    """Read the domain's standard-rank permissions (anonymous, friends, localhost,
+    logged-in): who may connect, rez, write assets, kick, replace content, ...
+
+    ## Return Format
+    {"success": bool, "message": str, "data": {"standard": {rank: {flag: bool}}}}
+
+    ## Examples
+    overte_domain_permissions()
+    """
+    result = await get_permissions_impl()
+    return _wrap(result, "Permissions read.", "Could not read permissions.", standard="standard")
+
+
+@mcp.tool(annotations=_MUTATING)
+async def overte_domain_permissions_set(
+    rank: Annotated[str, Field(description="anonymous, friends, localhost, or logged-in.")],
+    permissions: Annotated[
+        dict[str, bool],
+        Field(
+            description=(
+                "Flags to change, e.g. {'id_can_connect': True, 'id_can_rez': False}. Flags: "
+                "id_can_connect, id_can_rez, id_can_rez_tmp, id_can_rez_avatar_entities, "
+                "id_can_write_to_asset_server, id_can_adjust_locks, id_can_kick, "
+                "id_can_replace_content, id_can_connect_past_max_capacity, "
+                "id_can_get_and_set_private_user_data, id_can_view_asset_urls. Others unchanged."
+            )
+        ),
+    ],
+    ctx: Any = None,
+) -> dict:
+    """Change standard-rank permissions on the domain and confirm they read back. Opening
+    anonymous/logged-in access makes the domain reachable to strangers; prefer friends.
+
+    ## Return Format
+    {"success": bool, "message": str, "data": {"rank": str, "before": {...}, "after": {...}}}
+
+    ## Examples
+    overte_domain_permissions_set(rank="localhost", permissions={"id_can_connect": True, "id_can_rez": True})
+    """
+    result = await set_permissions_impl(rank, permissions)
+    return _wrap(
+        result,
+        "Permissions updated.",
+        "Permission change failed.",
+        rank="rank",
+        before="before",
+        after="after",
+    )
+
+
+@mcp.tool(annotations=_READ_ONLY)
+async def overte_script_status(
+    entity_id: Annotated[str, Field(description="Entity with a server script (serverScripts).")],
+    ctx: Any = None,
+) -> dict:
+    """Is an entity's server script running, and if not, what error did it hit? Reported
+    by the domain's entity-script-server. Client scripts (overte_script_inject without
+    server=True) run in each visitor's Interface and have no central status.
+
+    Needs the bridge loaded in Interface: Overte only answers this to the desktop client
+    (headless agents crash on it, so they are never asked; you get needs_interface_bridge).
+    Headless alternative: have the server script write a heartbeat into userData (see
+    scripts depot server-heartbeat.js) and read it with the entity read route.
+
+    ## Return Format
+    {"success": bool, "message": str, "data": {"is_running": bool, "script_status": str, "error": str | None}}
+
+    ## Examples
+    overte_script_status(entity_id="{abc-123}")
+    """
+    result = await script_status_impl(entity_id)
+    return _wrap(
+        result,
+        "Script status read.",
+        "Could not read script status.",
+        is_running="is_running",
+        script_status="script_status",
+        error="error",
+    )
 
 
 # -- Sampling-enabled help --

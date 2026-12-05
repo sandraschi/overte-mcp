@@ -10,7 +10,6 @@ import os
 import shutil
 import subprocess
 import time
-import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
@@ -22,6 +21,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, PlainTextResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
+from . import domain_admin as _da
+from .bridge_hub import hub
 from .models import (
     DomainStatusInput,
     EntityAnimateInput,
@@ -34,6 +35,7 @@ from .models import (
     ScriptInjectInput,
 )
 from .tools.domain import get_domain_status_impl
+from .world_routes import router as world_router
 
 logger = logging.getLogger(__name__)
 
@@ -52,11 +54,7 @@ def _log(source: str, level: str, message: str):
     )
 
 
-# WebSocket bridge state
-_active_ws: WebSocket | None = None
-_pending_requests: dict[str, asyncio.Future] = {}
-# Last "hello" the connected bridge sent: {"mode": "agent"|"interface", "version", "can_rez", ...}
-_bridge_info: dict[str, Any] = {}
+# WebSocket bridge state lives in bridge_hub (agent + interface bridges side by side).
 
 NO_BRIDGE_DETAIL = (
     "bridge_not_connected: no Overte bridge is connected. Headless: run "
@@ -67,7 +65,7 @@ NO_BRIDGE_DETAIL = (
 
 
 def _require_bridge() -> None:
-    if not _active_ws:
+    if not hub.connected():
         raise HTTPException(status_code=503, detail=NO_BRIDGE_DETAIL)
 
 
@@ -141,6 +139,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Zones, scene import, content backups, permissions, server-script status.
+app.include_router(world_router)
 
 
 @app.get("/health")
@@ -613,6 +614,11 @@ async def get_avatar_state():
     spawn/inject, so it needs Interface running with overte-mcp-bridge.js loaded.
     """
     _require_bridge()
+    if not hub.has("interface"):
+        raise HTTPException(
+            status_code=409,
+            detail="no_avatar: only the headless agent bridge is connected; avatars exist only in Interface.",
+        )
     res = await _send_ws_command("get_avatar", {})
     if not res or res.get("status") != "success":
         msg = res.get("message", "WebSocket timeout/error.") if res else "WebSocket timeout/error."
@@ -740,58 +746,37 @@ async def stop_app(data: dict):
 # ---------------------------------------------------------------------------
 
 
-async def _send_ws_command(action: str, payload: dict) -> dict | None:
-    global _active_ws
-    if not _active_ws:
-        return None
-
-    req_id = str(uuid.uuid4())
-    future = asyncio.get_running_loop().create_future()
-    _pending_requests[req_id] = future
-
-    cmd = {"action": action, "request_id": req_id, **payload}
-
-    try:
-        await _active_ws.send_text(json.dumps(cmd))
-        result = await asyncio.wait_for(future, timeout=5.0)
-        return result
-    except Exception as e:
-        logger.error(f"WebSocket command {action} failed: {e}")
-        return None
-    finally:
-        _pending_requests.pop(req_id, None)
+async def _send_ws_command(action: str, payload: dict, timeout: float = 5.0) -> dict | None:
+    """Send one command to the right bridge (see bridge_hub routing) and await its reply."""
+    return await hub.send(action, payload, timeout=timeout)
 
 
 @app.websocket("/api/overte/ws")
 async def websocket_endpoint(websocket: WebSocket):
-    global _active_ws
+    if not hub.token_ok(websocket):
+        # Close before accept: a stale bridge copy or a stray client without the token.
+        _log("bridge", "WARNING", "refused bridge connection without a valid token")
+        await websocket.close(code=4401)
+        return
     await websocket.accept()
     logger.info("Overte MCP WebSocket Bridge client connected")
-    _active_ws = websocket
-    _bridge_info.clear()
-    _bridge_info["connected_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    hub.attach(websocket)
     try:
         while True:
             data_str = await websocket.receive_text()
             try:
                 data = json.loads(data_str)
                 if data.get("type") == "hello":
-                    _bridge_info.update({k: v for k, v in data.items() if k != "type"})
+                    await hub.hello(websocket, data)
                     _log("bridge", "INFO", f"bridge hello: {data}")
                     continue
-                req_id = data.get("request_id")
-                if req_id and req_id in _pending_requests:
-                    future = _pending_requests[req_id]
-                    if not future.done():
-                        future.set_result(data)
+                hub.deliver(data)
             except Exception as e:
                 logger.error(f"Error handling websocket message: {e}")
     except WebSocketDisconnect:
         logger.info("Overte MCP WebSocket Bridge client disconnected")
     finally:
-        if _active_ws == websocket:
-            _active_ws = None
-            _bridge_info.clear()
+        hub.detach(websocket)
 
 
 # Scripts depot root - entity scripts stored under data/scripts/
@@ -1200,7 +1185,7 @@ async def list_tracked_entities():
     return {
         "status": "success",
         "source": "tracked",
-        "bridge_connected": _active_ws is not None,
+        "bridge_connected": hub.connected(),
         "items": list(_tracked_entities.values()),
         "count": len(_tracked_entities),
     }
@@ -1229,7 +1214,7 @@ async def post_entity_spawn(request: EntitySpawnInput):
     """Spawn an in-world entity via the bridge. 503 bridge_not_connected if there is none."""
     _require_bridge()
     try:
-        if _active_ws:
+        if hub.connected():
             properties: dict[str, Any] = {
                 "type": request.type,
                 "name": request.name,
@@ -1284,7 +1269,7 @@ async def post_entity_spawn(request: EntitySpawnInput):
                 return {
                     "status": "success",
                     "source": "live",
-                    "bridge_mode": _bridge_info.get("mode"),
+                    "bridge_mode": res.get("mode"),
                     "entity_id": entity_id,
                     "entity": _tracked_entities[entity_id],
                     "message": "Entity spawned in-world via the bridge.",
@@ -1455,7 +1440,7 @@ async def post_fixture_spawn(request: FixtureSpawnInput):
     if request.position and len(request.position) == 3:
         base = tuple(request.position)
     else:
-        if _bridge_info.get("mode") == "agent":
+        if not hub.has("interface"):
             raise HTTPException(
                 status_code=400,
                 detail="position_required: the bridge runs headless (agent mode), there is no avatar to place the fixture in front of.",
@@ -1573,6 +1558,10 @@ async def post_nearby_entities(request: NearbyEntitiesInput):
     instead of this server's own spawn-tracking memory."""
     _require_bridge()
     payload: dict[str, Any] = {"radius": request.radius}
+    if request.entity_type:
+        payload["entity_type"] = request.entity_type
+    if request.name_contains:
+        payload["name_contains"] = request.name_contains
     if request.position and len(request.position) == 3:
         payload["position"] = {
             "x": request.position[0],
@@ -1637,11 +1626,12 @@ async def post_script_inject(request: ScriptInjectInput):
     """Inject a JavaScript entity script via the bridge. 503 bridge_not_connected if there is none."""
     _require_bridge()
     try:
-        if _active_ws:
+        if hub.connected():
             payload = {
                 "entity_id": request.entity_id,
                 "script_url": request.script_url,
                 "script_data": request.script_data,
+                "server": request.server,
             }
             res = await _send_ws_command("inject", payload)
             if res and res.get("status") == "success":
@@ -1674,16 +1664,8 @@ _BRIDGE_ROUTE = "/bridge/overte-mcp-bridge.js"
 _BRIDGE_WS_PLACEHOLDER = "ws://localhost:11110/api/overte/ws"
 
 
-def _domain_admin_auth() -> httpx.BasicAuth:
-    user = os.environ.get("OVERTE_ADMIN_USER", "admin")
-    password = os.environ.get("OVERTE_ADMIN_PASSWORD", "admin")
-    return httpx.BasicAuth(user, password)
-
-
-def _domain_admin_base() -> str:
-    host = os.environ.get("OVERTE_DOMAIN_HOST", "localhost")
-    port = os.environ.get("OVERTE_DOMAIN_ADMIN_PORT", "40100")
-    return f"http://{host}:{port}"
+_domain_admin_auth = _da.admin_auth
+_domain_admin_base = _da.admin_base
 
 
 def _bridge_script_url() -> str:
@@ -1703,19 +1685,14 @@ async def get_bridge_script(request: Request):
         raise HTTPException(status_code=404, detail=f"bridge script missing: {_BRIDGE_FILE}")
     text = _BRIDGE_FILE.read_text(encoding="utf-8")
     host = request.headers.get("host") or f"127.0.0.1:{BACKEND_PORT}"
-    text = text.replace(_BRIDGE_WS_PLACEHOLDER, f"ws://{host}/api/overte/ws")
+    text = text.replace(_BRIDGE_WS_PLACEHOLDER, f"ws://{host}/api/overte/ws?token={hub.token}")
     return PlainTextResponse(text, media_type="application/javascript")
 
 
 @app.get("/api/overte/bridge")
 async def get_bridge_status():
     """Is a bridge connected, and in which mode (agent = headless, interface = desktop)."""
-    return {
-        "status": "success",
-        "connected": _active_ws is not None,
-        "bridge": dict(_bridge_info) if _active_ws else None,
-        "script_url": _bridge_script_url(),
-    }
+    return {"status": "success", **hub.status(), "script_url": _bridge_script_url()}
 
 
 # Persistent scripts are a *content* setting (describe-settings marks them

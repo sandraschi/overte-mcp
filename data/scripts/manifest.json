@@ -13,5 +13,10 @@
     "name": "spin.js",
     "description": "Simple continuous spin animation. Attaches to any entity and rotates it along the Y axis at configurable speed (default 45 deg/s).",
     "category": "animation"
+  },
+  {
+    "name": "server-heartbeat.js",
+    "description": "Server entity script (serverScripts): writes a heartbeat timestamp into userData every 2 s on the entity-script-server. Example for overte_script_inject(server=True) and overte_script_status.",
+    "category": "server"
   }
 ]

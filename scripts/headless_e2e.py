@@ -215,6 +215,9 @@ def run(args) -> int:
     r = call("GET", f"/api/overte/entity/{eid}")
     check("deleted entity is gone", r.status_code != 200, r.json())
 
+    if not args.skip_world:
+        world_checks(tag)
+
     if args.skip_persistence:
         check("persistence across restart", True, "skipped (--skip-persistence)")
     elif not owned["domain"]:
@@ -240,6 +243,146 @@ def run(args) -> int:
     return 0 if all(c["ok"] for c in checks) else 1
 
 
+def _read(eid: str, props: str | None = None) -> dict:
+    def get():
+        r = call("GET", f"/api/overte/entity/{eid}", params={"properties": props} if props else None)
+        return r.json().get("properties") if r.status_code == 200 else None
+
+    return wait_for(get, 15, 1.5) or {}
+
+
+def _wait_bridge_back(timeout: float = 180) -> bool:
+    """After a domain restart: wait until the bridge has dropped and come back."""
+    wait_for(lambda: not bridge_state().get("connected"), 20, 1.0)
+    return bool(wait_bridge(timeout))
+
+
+def world_checks(tag: str) -> None:
+    """Zone, scene import, filtered nearby, server scripts, content backup/restore,
+    permissions (2026-12-05 tools). Everything created here is removed again."""
+    # Zone with a panorama skybox
+    r = call("POST", "/api/overte/zone", json={"name": tag + "-zone", "position": [0, 0, 0],
+                                               "dimensions": [20, 20, 20],
+                                               "skybox_url": f"{API}/models/contemporary-living-room_pano.png"})
+    zid = r.json().get("entity_id") if r.status_code == 200 else None
+    check("zone spawn", bool(zid), r.json())
+    if zid:
+        p = _read(zid, "type,skyboxMode,skybox,keyLightMode,ambientLightMode")
+        check("zone reads back with skybox url",
+              p.get("type") == "Zone" and str((p.get("skybox") or {}).get("url", "")).endswith("_pano.png"), p)
+
+    # Scene import with a parent/child pair
+    scene = [
+        {"id": "p", "type": "Box", "name": "table", "position": {"x": 6, "y": 0.5, "z": 6},
+         "dimensions": {"x": 1, "y": 0.1, "z": 1}},
+        {"id": "c", "parentID": "p", "type": "Sphere", "name": "ball",
+         "localPosition": {"x": 0, "y": 0.3, "z": 0}, "dimensions": {"x": 0.2, "y": 0.2, "z": 0.2}},
+    ]
+    r = call("POST", "/api/overte/scene/import", json={"entities": scene, "name_prefix": tag + "-"})
+    imported = r.json().get("entities", []) if r.status_code == 200 else []
+    check("scene import", len(imported) == 2, r.json())
+    new = {e["name"]: e["entity_id"] for e in imported}
+    if len(new) == 2:
+        child = _read(new[tag + "-ball"], "parentID,position")
+        check("imported child is parented to imported parent", child.get("parentID") == new[tag + "-table"], child)
+        pos = child.get("position") or {}
+        check("child sits on parent (world y ~0.8)", abs(pos.get("y", 0) - 0.8) < 0.05, pos)
+
+    # Filtered nearby search
+    r = call("POST", "/api/overte/nearby", json={"position": [6, 0.5, 6], "radius": 3, "entity_type": "Sphere"})
+    items = r.json().get("items", []) if r.status_code == 200 else []
+    check("nearby type filter", bool(items) and all(i.get("type") == "Sphere" for i in items), {"count": len(items)})
+    r = call("POST", "/api/overte/nearby", json={"position": [6, 0.5, 6], "radius": 3, "name_contains": tag + "-TABLE"})
+    items = r.json().get("items", []) if r.status_code == 200 else []
+    check("nearby name filter (case-insensitive)", [i.get("name") for i in items] == [tag + "-table"], items)
+
+    # Server scripts: a working one and a broken one, status read through the bridge
+    broken_path = REPO / "data" / "scripts" / "_e2e-broken-server.js"
+    broken_path.write_text("(function () { this.preload = function ( { ; });\n", encoding="utf-8")
+    try:
+        r = call("POST", "/api/overte/spawn", json={"name": tag + "-srv", "type": "Box", "position": [8, 1, 8],
+                                                     "scale": [0.3, 0.3, 0.3]})
+        sid = r.json().get("entity_id")
+        r = call("POST", "/api/overte/inject", json={"entity_id": sid, "script_url": f"{API}/scripts/server-heartbeat.js",
+                                                      "server": True})
+        check("inject server script", r.status_code == 200, r.json())
+        hb = wait_for(lambda: "heartbeat" in str(_read(sid, "userData").get("userData", "")), 30, 2.0)
+        check("server script actually runs (heartbeat in userData)", bool(hb), _read(sid, "userData"))
+
+        r = call("POST", "/api/overte/spawn", json={"name": tag + "-srv-bad", "type": "Box", "position": [9, 1, 8],
+                                                     "scale": [0.3, 0.3, 0.3]})
+        bid = r.json().get("entity_id")
+        call("POST", "/api/overte/inject", json={"entity_id": bid, "script_url": f"{API}/scripts/_e2e-broken-server.js",
+                                                  "server": True})
+        if (bridge_state().get("bridges") or {}).get("interface"):
+            st = wait_for(lambda: (lambda j: j if j.get("is_running") else None)(
+                call("GET", f"/api/overte/entity/{sid}/script-status").json()), 30, 2.0)
+            check("server script reports running", bool(st), st)
+            bad = wait_for(lambda: (lambda j: j if j.get("status") == "success" and j.get("is_running") is False
+                                    and (j.get("error") or "error" in str(j.get("script_status", "")).lower()) else None)(
+                call("GET", f"/api/overte/entity/{bid}/script-status").json()), 30, 2.0)
+            check("broken server script reports not running with an error", bool(bad),
+                  bad or call("GET", f"/api/overte/entity/{bid}/script-status").json())
+        else:
+            # Headless: status is refused up front instead of crashing the agent.
+            before = (bridge_state().get("bridge") or {}).get("connected_at")
+            r = call("GET", f"/api/overte/entity/{sid}/script-status")
+            check("script status refused headless (409, agent not asked)", r.status_code == 409, r.json())
+            time.sleep(3)
+            check("agent bridge still the same connection after the refusal",
+                  (bridge_state().get("bridge") or {}).get("connected_at") == before, bridge_state())
+        for x in (sid, bid):
+            call("POST", "/api/overte/delete", json={"entity_id": x})
+    finally:
+        broken_path.unlink(missing_ok=True)
+
+    # Content backup / restore: a marker spawned after the backup must vanish on restore
+    r = call("POST", "/api/overte/content/backups", json={"name": "e2e-" + tag.rsplit("-", 1)[-1]})
+    backup = (r.json().get("backup") or {}) if r.status_code == 200 else {}
+    check("content backup created", bool(backup.get("id")), r.json())
+    if backup.get("id"):
+        wait_for(lambda: any(b.get("id") == backup["id"] and b.get("isAvailable")
+                             for b in call("GET", "/api/overte/content/backups").json().get("backups", [])), 30, 1.0)
+        r = call("POST", "/api/overte/spawn", json={"name": tag + "-marker", "type": "Box", "position": [-6, 1, 6]})
+        mid = r.json().get("entity_id")
+        r = call("POST", f"/api/overte/content/backups/{backup['id']}/restore", json={"confirm": False})
+        check("restore refuses without confirm", r.status_code == 400, r.json())
+        r = call("POST", f"/api/overte/content/backups/{backup['id']}/restore", json={"confirm": True})
+        check("restore started", r.status_code == 200, r.json())
+        wait_for(lambda: not call("GET", "/api/overte/content/backups").json().get("recovery", {}).get("isRecovering"), 60, 2.0)
+        # Only a "not found" from a connected bridge counts; a 503 while it reconnects does not.
+        def marker_gone():
+            if not wait_bridge(60):
+                return None
+            r = call("GET", f"/api/overte/entity/{mid}")
+            return r if r.status_code == 400 and "not found" in r.text else None
+
+        gone = wait_for(marker_gone, 120, 3.0)
+        check("restore removed the entity created after the backup", bool(gone),
+              gone.json() if gone is not None else {"bridge": bridge_state()})
+        r = call("DELETE", f"/api/overte/content/backups/{backup['id']}")
+        check("content backup deleted", r.status_code == 200, r.json())
+
+    # Permissions: flip one harmless flag on localhost, verify, put it back
+    r = call("GET", "/api/overte/permissions")
+    perms = r.json().get("standard", {}) if r.status_code == 200 else {}
+    check("permissions read", "localhost" in perms, perms)
+    if "localhost" in perms:
+        orig = perms["localhost"]["id_can_view_asset_urls"]
+        r = call("POST", "/api/overte/permissions", json={"rank": "localhost",
+                                                         "permissions": {"id_can_view_asset_urls": not orig}})
+        check("permission change reads back", r.status_code == 200, r.json())
+        r = call("POST", "/api/overte/permissions", json={"rank": "localhost",
+                                                         "permissions": {"id_can_view_asset_urls": orig}})
+        check("permission restored", r.status_code == 200, r.json())
+        check("bridge back after settings change", bool(wait_bridge(180)), bridge_state())
+
+    # Clean up zone and imported scene (they may already be gone after the restore)
+    for x in [zid, *new.values()]:
+        if x:
+            call("POST", "/api/overte/delete", json={"entity_id": x})
+
+
 def cleanup(keep: bool) -> None:
     if keep:
         return
@@ -255,6 +398,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--keep", action="store_true", help="leave started processes running")
     ap.add_argument("--skip-persistence", action="store_true")
+    ap.add_argument("--skip-world", action="store_true", help="skip the zone/scene/backup/permissions checks")
     args = ap.parse_args()
     started = datetime.datetime.now(datetime.timezone.utc)
     code = 1

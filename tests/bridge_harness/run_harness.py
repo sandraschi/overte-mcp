@@ -67,7 +67,8 @@ def drive() -> None:
     r = httpx.get(f"{API}/api/overte/entity/{eid}", params={"properties": "script"}, timeout=10)
     ck("filtered get_entity (no 'type' requested) still works", r.status_code == 200 and r.json()["properties"]["script"] == "http://x/spin.js", body(r))
     r = httpx.get(f"{API}/api/overte/avatar", timeout=10)
-    ck("avatar refused in agent mode", r.status_code == 400 and "no avatar" in r.text, body(r))
+    # Refused by the backend before the agent is asked (agents have no avatar).
+    ck("avatar refused in agent mode", r.status_code == 409 and "no_avatar" in r.text, body(r))
     r = httpx.post(f"{API}/api/overte/fixture", json={"fixture": "box"}, timeout=10)
     ck("fixture without position refused", r.status_code == 400 and "position_required" in r.text, body(r))
     r = httpx.post(f"{API}/api/overte/fixture", json={"fixture": "table", "position": [0, 0, -2]}, timeout=10)

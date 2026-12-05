@@ -12,7 +12,10 @@ import pytest
 from fastapi.testclient import TestClient
 
 from overte_mcp import http_server
+from overte_mcp.bridge_hub import hub
 from overte_mcp.http_server import app
+
+WS = f"/api/overte/ws?token={hub.token}"
 
 
 @pytest.fixture()
@@ -24,7 +27,7 @@ def client():
 def test_bridge_script_ws_url_points_back_at_server(client):
     r = client.get("/bridge/overte-mcp-bridge.js", headers={"host": "goliath:11110"})
     assert r.status_code == 200
-    assert "ws://goliath:11110/api/overte/ws" in r.text
+    assert f"ws://goliath:11110/api/overte/ws?token={hub.token}" in r.text
     assert "ws://localhost:11110/api/overte/ws" not in r.text
     assert "BRIDGE_VERSION" in r.text
 
@@ -135,7 +138,7 @@ def test_install_reports_unreachable_domain(client):
 
 
 def test_ws_round_trip_agent_mode(client):
-    with client.websocket_connect("/api/overte/ws") as ws:
+    with client.websocket_connect(WS) as ws:
         ws.send_json({"type": "hello", "mode": "agent", "version": "2.0.0", "can_rez": True})
         # hello is processed asynchronously; poll status
         for _ in range(50):

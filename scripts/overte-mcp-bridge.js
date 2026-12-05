@@ -14,7 +14,7 @@
 // point at itself, so the same file works on any host/port.
 
 (function () {
-    var BRIDGE_VERSION = "2.0.0";
+    var BRIDGE_VERSION = "2.1.0";
     var WS_URL = "ws://localhost:11110/api/overte/ws";
 
     var MODE = (typeof Agent !== "undefined" && typeof MyAvatar === "undefined") ? "agent" : "interface";
@@ -119,7 +119,9 @@
                 if (props.lifetime === null) {
                     delete props.lifetime;
                 }
-                if (!props.position) {
+                // A child placed relative to its parent needs no world position.
+                var placed = props.position || (props.parentID && props.localPosition);
+                if (!placed) {
                     if (MODE === "interface") {
                         var front = Vec3.multiplyQbyV(MyAvatar.orientation, { x: 0, y: 0, z: -2 });
                         props.position = Vec3.sum(MyAvatar.position, front);
@@ -205,14 +207,20 @@
                 }
             }
             var radius = msg.radius || 20;
+            var wantName = msg.name_contains ? String(msg.name_contains).toLowerCase() : null;
             afterQuery(center, Math.max(radius, 10), function () {
                 try {
-                    var ids = Entities.findEntities(center, radius);
+                    var ids = msg.entity_type ? Entities.findEntitiesByType(msg.entity_type, center, radius)
+                                              : Entities.findEntities(center, radius);
                     var items = [];
                     for (var i = 0; i < ids.length; i++) {
-                        var p = Entities.getEntityProperties(ids[i], ["name", "type", "position", "dimensions", "modelURL", "lifetime"]);
+                        var p = Entities.getEntityProperties(ids[i], ["name", "type", "position", "dimensions", "modelURL", "lifetime", "parentID"]);
+                        if (wantName && String(p.name || "").toLowerCase().indexOf(wantName) < 0) {
+                            continue;
+                        }
                         items.push({ id: ids[i], name: p.name, type: p.type, position: p.position,
-                                     dimensions: p.dimensions, modelURL: p.modelURL, lifetime: p.lifetime });
+                                     dimensions: p.dimensions, modelURL: p.modelURL, lifetime: p.lifetime,
+                                     parentID: p.parentID });
                     }
                     reply(reqId, sock, { status: "success", items: items });
                 } catch (err) {
@@ -224,11 +232,41 @@
 
         if (action === "inject") {
             try {
-                Entities.editEntity(msg.entity_id, {
-                    script: msg.script_url,
-                    userData: JSON.stringify(msg.script_data || {})
+                var edit = { userData: JSON.stringify(msg.script_data || {}) };
+                if (msg.server) {
+                    edit.serverScripts = msg.script_url;
+                } else {
+                    edit.script = msg.script_url;
+                }
+                Entities.editEntity(msg.entity_id, edit);
+                reply(reqId, sock, { status: "success", server: !!msg.server });
+            } catch (err) {
+                fail(reqId, sock, err);
+            }
+            return;
+        }
+
+        if (action === "server_script_status") {
+            if (MODE !== "interface") {
+                // Entities.getServerScriptStatus needs EntityScriptClient, which agents do not
+                // have: calling it crashes the agent (seen live on Overte 2026.10.1).
+                fail(reqId, sock, "server script status needs the Interface bridge; agents cannot query it", "needs_interface");
+                return;
+            }
+            try {
+                var answered = false;
+                var ok = Entities.getServerScriptStatus(msg.entity_id, function (success, isRunning, status, errorInfo) {
+                    answered = true;
+                    if (!success) {
+                        fail(reqId, sock, "entity-script-server did not answer for " + msg.entity_id, "no_status");
+                        return;
+                    }
+                    reply(reqId, sock, { status: "success", is_running: !!isRunning,
+                                         script_status: String(status || ""), error_info: String(errorInfo || "") });
                 });
-                reply(reqId, sock, { status: "success" });
+                if (ok === false && !answered) {
+                    fail(reqId, sock, "getServerScriptStatus refused the request (no entity-script-server?)", "no_status");
+                }
             } catch (err) {
                 fail(reqId, sock, err);
             }
