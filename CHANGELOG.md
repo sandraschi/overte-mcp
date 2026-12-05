@@ -6,6 +6,33 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-05 - World building, content backups, permissions, two bridges
+
+### Added
+- `overte_zone_spawn`: Zone with skybox (panorama/cube map/color), sun, ambient, haze.
+- `overte_scene_import`: many entities in one call, parents first, id/parentID remapped,
+  Overte export JSON or URL; partial failures list what was created.
+- Domain content backups via the domain-server's `/api/backups`: list, create, restore
+  (confirm required), delete.
+- Standard-rank permissions read/set with read-back (`overte_domain_permissions*`).
+- `overte_script_status` and `overte_script_inject(server=True)` for server entity
+  scripts; depot example `server-heartbeat.js`.
+- Nearby search filters `entity_type` and `name_contains`.
+- Bridge hub (`bridge_hub.py`): agent and Interface bridges side by side, routing by
+  action; persisted handshake token in the served bridge script.
+- `world_routes.py` router and `domain_admin.py` helpers (write-then-read-back), so
+  `http_server.py` stops growing. `scripts/sync_glama_tools.py` regenerates glama.json
+  from the live tools/list (21 tools).
+
+### Found live (Overte 2026.10.1)
+- `Entities.getServerScriptStatus` crashes assignment-client agents (no
+  `EntityScriptClient`). Status is now Interface-only and refused up front headless.
+- Bridge refused children placed only by `localPosition` in agent mode; fixed.
+
+### Verified
+- `just e2e-headless` 40/40 against Overte 2026.10.1 on Goliath; unit tests 41;
+  bridge protocol harness 14/14.
+
 ## [0.2.2] - 2026-11-01 - Headless bridge, no simulated success
 
 ### Assfix 2026-10-31 p2 (fix-all remaining: self-assessed SOTA 23 -> 95)

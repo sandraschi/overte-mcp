@@ -2,7 +2,7 @@
   "name": "overte-mcp",
   "displayName": "Overte MCP Server",
   "description": "Model Context Protocol (MCP) server for the Overte open-source VR/metaverse platform. Domain-server administration (verified live), in-world entity lifecycle (spawn/update/animate/delete), nearby search, fixture spawns and JavaScript script injection via WebSocket bridge (verified live). No simulated mode: tools fail honestly with bridge_not_connected or domain_unreachable.",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "badges": {
     "status": "beta",
     "verified": "All 12 tools verified live against Overte 2026.04.1"
@@ -19,321 +19,889 @@
   ],
   "tools": [
     {
-      "name": "overte_domain_status",
-      "description": "Retrieve connected-node telemetry and settings from an Overte Domain Server via /nodes.json and /settings.json. Fails honestly with domain_unreachable when no domain-server answers (no placeholder data).",
+      "name": "overte_bridge_install",
+      "description": "Register the bridge as a domain persistent script so it runs headless.",
       "inputSchema": {
-        "type": "object",
+        "additionalProperties": false,
         "properties": {
-          "host": {
-            "type": "string",
-            "default": "localhost",
-            "description": "Overte domain server host"
-          },
-          "port": {
-            "type": "integer",
-            "default": 40100,
-            "description": "Overte domain administration port"
-          },
-          "username": {
-            "type": "string",
-            "description": "HTTP Basic Auth username for the domain-server admin API"
-          },
-          "password": {
-            "type": "string",
-            "description": "HTTP Basic Auth password for the domain-server admin API"
+          "script_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Override the bridge URL the domain fetches. Default: this backend's /bridge/overte-mcp-bridge.js."
           }
-        }
+        },
+        "type": "object"
       }
     },
     {
       "name": "overte_bridge_status",
-      "description": "Report whether the in-world bridge is connected and how it runs (agent=headless persistent script, interface=desktop client) plus whether it may create entities (can_rez).",
+      "description": "Report whether the in-world bridge is connected and how it runs.",
       "inputSchema": {
-        "type": "object",
-        "properties": {}
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
       }
     },
     {
-      "name": "overte_bridge_install",
-      "description": "Register the bridge as a domain persistent script so it runs headless (idempotent). Admin credentials from OVERTE_ADMIN_USER / OVERTE_ADMIN_PASSWORD. Then poll overte_bridge_status until connected.",
+      "name": "overte_content_backup_create",
+      "description": "Take a manual content backup on the domain-server now (before risky edits).",
       "inputSchema": {
-        "type": "object",
-        "properties": {
-          "script_url": {
-            "type": "string",
-            "description": "Override the bridge URL the domain fetches. Default: this backend's /bridge/overte-mcp-bridge.js."
-          }
-        }
-      }
-    },
-    {
-      "name": "overte_entity_spawn",
-      "description": "Spawn an entity (Box, Sphere, Web, Model, Light) in the Overte world. Verified live via WebSocket bridge. Supports permanent=True for cross-restart persistence (lifetime=-1). Fails with bridge_not_connected when no bridge is connected; never invents entities.",
-      "inputSchema": {
-        "type": "object",
+        "additionalProperties": false,
         "properties": {
           "name": {
-            "type": "string",
-            "description": "Name of the entity"
+            "description": "Backup name: letters, digits, - and _.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "overte_content_backup_delete",
+      "description": "Delete one content backup archive from the domain-server. No undo.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "backup_id": {
+            "description": "Backup id from overte_content_backups.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "backup_id"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "overte_content_backup_restore",
+      "description": "Restore the domain's content from a backup. DESTRUCTIVE: everything built since is replaced. Take a backup first with overte_content_backup_create.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "backup_id": {
+            "description": "Backup id from overte_content_backups.",
+            "type": "string"
           },
-          "type": {
-            "type": "string",
-            "default": "Box",
-            "description": "Entity type: Box, Sphere, Web, Model, Light"
-          },
-          "position": {
-            "type": "array",
-            "items": { "type": "number" },
-            "default": [0, 0, 0],
-            "description": "X, Y, Z translation coordinates (required in headless agent mode)"
-          },
-          "scale": {
-            "type": "array",
-            "items": { "type": "number" },
-            "description": "X, Y, Z bounding-box dimensions in meters"
-          },
-          "model_url": {
-            "type": "string",
-            "description": "GLB/FBX model resource URL if type is Model"
-          },
-          "script_url": {
-            "type": "string",
-            "description": "Optional JavaScript behavior script URL to attach"
-          },
-          "permanent": {
-            "type": "boolean",
+          "confirm": {
             "default": false,
-            "description": "Persist across domain-server restarts (lifetime=-1)"
-          },
-          "parent_id": {
-            "type": "string",
-            "description": "Parent entity/avatar UUID (MyAvatar attaches to the local user)"
-          },
-          "color": {
-            "type": "array",
-            "items": { "type": "number" },
-            "description": "RGB as 0.0-1.0 floats, default white"
-          },
-          "intensity": {
-            "type": "number",
-            "description": "Light brightness (Light entities only)"
-          },
-          "is_spotlight": {
-            "type": "boolean",
-            "description": "True for a directional cone, False/omitted for omnidirectional"
-          },
-          "falloff_radius": {
-            "type": "number",
-            "description": "Distance in meters a Light's intensity falls off by"
+            "description": "Must be True: replaces the domain's current content.",
+            "type": "boolean"
           }
         },
-        "required": ["name"]
+        "required": [
+          "backup_id"
+        ],
+        "type": "object"
       }
     },
     {
-      "name": "overte_script_inject",
-      "description": "Inject JavaScript behavior onto an Overte entity. Live when WebSocket bridge is connected; fails with bridge_not_connected otherwise. Every response indicates its data source.",
+      "name": "overte_content_backups",
+      "description": "List the domain-server's own content archives (entities, asset mappings, content settings), newest first, including automatic rolling backups. isCorrupted=true archives cannot be restored. This is the domain's world content, not overte-mcp's local depots.",
       "inputSchema": {
-        "type": "object",
-        "properties": {
-          "entity_id": {
-            "type": "string",
-            "description": "Overte target entity UUID"
-          },
-          "script_url": {
-            "type": "string",
-            "description": "JavaScript behavior script URL"
-          },
-          "script_data": {
-            "type": "object",
-            "description": "Metadata parameters to inject into the script scope"
-          }
-        },
-        "required": ["entity_id", "script_url"]
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
       }
     },
     {
-      "name": "overte_entity_update",
-      "description": "Move, resize, re-parent, or toggle visibility of an existing in-world entity. Live-only (bridge required).",
+      "name": "overte_domain_permissions",
+      "description": "Read the domain's standard-rank permissions (anonymous, friends, localhost, logged-in): who may connect, rez, write assets, kick, replace content, ...",
       "inputSchema": {
-        "type": "object",
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      }
+    },
+    {
+      "name": "overte_domain_permissions_set",
+      "description": "Change standard-rank permissions on the domain and confirm they read back. Opening anonymous/logged-in access makes the domain reachable to strangers; prefer friends.",
+      "inputSchema": {
+        "additionalProperties": false,
         "properties": {
-          "entity_id": {
-            "type": "string",
-            "description": "Overte target entity UUID"
+          "rank": {
+            "description": "anonymous, friends, localhost, or logged-in.",
+            "type": "string"
           },
-          "position": {
-            "type": "array",
-            "items": { "type": "number" },
-            "description": "X, Y, Z translation coordinates"
-          },
-          "dimensions": {
-            "type": "array",
-            "items": { "type": "number" },
-            "description": "X, Y, Z bounding-box dimensions in meters"
-          },
-          "parent_id": {
-            "type": "string",
-            "description": "Re-parent to a different entity/avatar UUID"
-          },
-          "visible": {
-            "type": "boolean",
-            "description": "Show/hide without deleting"
-          },
-          "intensity": {
-            "type": "number",
-            "description": "Light entity brightness"
-          },
-          "color": {
-            "type": "array",
-            "items": { "type": "number" },
-            "description": "RGB as 0.0-1.0 floats"
+          "permissions": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "description": "Flags to change, e.g. {'id_can_connect': True, 'id_can_rez': False}. Flags: id_can_connect, id_can_rez, id_can_rez_tmp, id_can_rez_avatar_entities, id_can_write_to_asset_server, id_can_adjust_locks, id_can_kick, id_can_replace_content, id_can_connect_past_max_capacity, id_can_get_and_set_private_user_data, id_can_view_asset_urls. Others unchanged.",
+            "type": "object"
           }
         },
-        "required": ["entity_id"]
+        "required": [
+          "rank",
+          "permissions"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "overte_domain_status",
+      "description": "Retrieve connected-node telemetry and settings from an Overte Domain Server.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "host": {
+            "default": "localhost",
+            "description": "Overte domain server host.",
+            "type": "string"
+          },
+          "port": {
+            "default": 40100,
+            "description": "Overte domain administration port.",
+            "maximum": 65535,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "HTTP Basic Auth username for the domain-server admin API."
+          },
+          "password": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "HTTP Basic Auth password for the domain-server admin API."
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "name": "overte_entity_animate",
+      "description": "Loop-animate an entity in place: continuous spin, vertical bob, or a real bounce. Server-driven (repeated position/rotation updates over the WebSocket bridge, not a baked animation clip) - this call blocks for duration_s while it runs. Live-only (bridge required).",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "entity_id": {
+            "description": "Overte target entity UUID.",
+            "type": "string"
+          },
+          "mode": {
+            "default": "spin",
+            "description": "'spin' (continuous rotation), 'bob' (smooth sinusoidal oscillation), or 'bounce' (real drop-and-rebound physics with energy loss, not a sine wave).",
+            "type": "string"
+          },
+          "axis": {
+            "default": [
+              0.0,
+              1.0,
+              0.0
+            ],
+            "description": "Rotation axis for 'spin' (normalized).",
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "speed": {
+            "default": 1.0,
+            "description": "'spin': radians/second. 'bob': oscillations/second. 'bounce': overall pace (scales effective gravity).",
+            "type": "number"
+          },
+          "amplitude": {
+            "default": 0.1,
+            "description": "'bob'/'bounce': peak height above the settled position, in meters.",
+            "type": "number"
+          },
+          "damping": {
+            "default": 0.6,
+            "description": "'bounce' only: energy retained per bounce, 0-1 (0.6 = each bounce reaches 60% of the previous height).",
+            "type": "number"
+          },
+          "duration_s": {
+            "default": 5.0,
+            "description": "How long to animate before stopping.",
+            "type": "number"
+          },
+          "tick_hz": {
+            "default": 10.0,
+            "description": "Update rate over the bridge.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "entity_id"
+        ],
+        "type": "object"
       }
     },
     {
       "name": "overte_entity_delete",
       "description": "Permanently delete an in-world entity. Live-only (bridge required).",
       "inputSchema": {
-        "type": "object",
+        "additionalProperties": false,
         "properties": {
           "entity_id": {
-            "type": "string",
-            "description": "Overte target entity UUID"
+            "description": "Overte target entity UUID.",
+            "type": "string"
           }
         },
-        "required": ["entity_id"]
+        "required": [
+          "entity_id"
+        ],
+        "type": "object"
       }
     },
     {
-      "name": "overte_entity_animate",
-      "description": "Loop-animate an entity in place: spin, bob, or real drop-and-rebound bounce. Server-driven over the bridge; blocks for duration_s. Live-only.",
+      "name": "overte_entity_spawn",
+      "description": "Spawn a virtual object, 3D GLB model, or Light in-world at the specified coordinates.",
       "inputSchema": {
-        "type": "object",
+        "additionalProperties": false,
         "properties": {
-          "entity_id": {
-            "type": "string",
-            "description": "Overte target entity UUID"
+          "name": {
+            "description": "Name of the entity to spawn.",
+            "type": "string"
           },
-          "mode": {
-            "type": "string",
-            "default": "spin",
-            "description": "spin, bob, or bounce"
+          "type": {
+            "default": "Box",
+            "description": "Entity type: Box, Sphere, Web, or Model.",
+            "type": "string"
           },
-          "axis": {
-            "type": "array",
-            "items": { "type": "number" },
-            "description": "Rotation axis for spin (normalized)"
-          },
-          "speed": {
-            "type": "number",
-            "default": 1.0,
-            "description": "Radians/second (spin), oscillations/second (bob), pace (bounce)"
-          },
-          "amplitude": {
-            "type": "number",
-            "default": 0.1,
-            "description": "Peak height in meters (bob/bounce)"
-          },
-          "damping": {
-            "type": "number",
-            "default": 0.6,
-            "description": "Energy retained per bounce 0-1 (bounce only)"
-          },
-          "duration_s": {
-            "type": "number",
-            "default": 5.0,
-            "description": "How long to animate before stopping"
-          },
-          "tick_hz": {
-            "type": "number",
-            "default": 10.0,
-            "description": "Update rate over the bridge"
-          }
-        },
-        "required": ["entity_id"]
-      }
-    },
-    {
-      "name": "overte_nearby_entities",
-      "description": "Find entities near a position (defaults to the local user). Live-only (bridge required).",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
           "position": {
-            "type": "array",
-            "items": { "type": "number" },
-            "description": "Search center; omit to search around the local user"
+            "default": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "description": "X, Y, Z translation coordinates.",
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
           },
-          "radius": {
-            "type": "number",
-            "default": 20.0,
-            "description": "Search radius in meters"
+          "scale": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "X, Y, Z bounding-box dimensions in meters. Omit to let Overte size the entity from the model's own natural dimensions - this stretches/squishes a non-cubic model to fit the box given, it is not a uniform scale multiplier."
+          },
+          "model_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "GLB/FBX model resource URL if type is Model."
+          },
+          "script_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional JavaScript behavior script URL to attach."
+          },
+          "permanent": {
+            "default": false,
+            "description": "Sets lifetime=-1 explicitly. Overte already defaults script-created entities to lifetime=-1, so spawned entities persist across restarts either way; delete what you do not want kept.",
+            "type": "boolean"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Entity/avatar UUID to parent this to - position becomes relative. Use 'MyAvatar' to attach to the local user."
+          },
+          "color": {
+            "default": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "description": "RGB as 0.0-1.0 floats, default white. Used by Light/Box/Sphere; harmless no-op on Model entities.",
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "intensity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Light brightness. Only meaningful when entity_type='Light'."
+          },
+          "is_spotlight": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "True for a directional cone, False/omitted for omnidirectional."
+          },
+          "falloff_radius": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Distance in meters a Light's intensity falls off by."
           }
-        }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "overte_entity_update",
+      "description": "Move, resize, re-parent, or toggle an existing in-world entity. Needs a connected bridge (success=false with bridge_not_connected otherwise).",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "entity_id": {
+            "description": "Overte target entity UUID.",
+            "type": "string"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "X, Y, Z translation coordinates."
+          },
+          "dimensions": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "X, Y, Z bounding-box dimensions in meters."
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Re-parent to a different entity/avatar UUID."
+          },
+          "visible": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Show/hide without deleting - e.g. toggle a light off."
+          },
+          "intensity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Light entity brightness."
+          },
+          "color": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "RGB as 0.0-1.0 floats."
+          }
+        },
+        "required": [
+          "entity_id"
+        ],
+        "type": "object"
       }
     },
     {
       "name": "overte_fixture_spawn",
-      "description": "Spawn a preset fixture (box, cup, ball, table, chair) in front of the local user or at a position. Live-only (bridge required).",
+      "description": "Spawn a preset test fixture for gripper/manipulation testing: box, cup, ball, table, or chair. Box/Sphere primitive approximations sized for realistic grip-testing dimensions - Overte has no cylinder primitive and this doesn't fabricate fake model URLs for objects no GLB actually exists for. table/chair spawn as several Box parts, all the same color. Live-only (bridge required).",
       "inputSchema": {
-        "type": "object",
+        "additionalProperties": false,
         "properties": {
           "fixture": {
-            "type": "string",
-            "description": "Preset name: box, cup, ball, table, or chair"
+            "description": "Preset name: box, cup, ball, table, or chair.",
+            "type": "string"
           },
           "position": {
-            "type": "array",
-            "items": { "type": "number" },
-            "description": "Where to place it; omit to spawn in front of the user"
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Where to place it. Omit to spawn in front of the local user's current facing direction."
           },
           "forward_distance": {
-            "type": "number",
             "default": 1.5,
-            "description": "Meters in front of the user when position is omitted"
+            "description": "Meters in front of the user when position is omitted.",
+            "type": "number"
           },
           "name": {
-            "type": "string",
-            "description": "Override the entity name (defaults to the fixture name)"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Override the entity name (defaults to the fixture name)."
           },
           "color": {
-            "type": "array",
-            "items": { "type": "number" },
-            "description": "RGB as 0.0-1.0 floats, default white"
+            "default": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "description": "RGB as 0.0-1.0 floats, default white. Applied uniformly to every part of a multi-part fixture.",
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
           }
         },
-        "required": ["fixture"]
+        "required": [
+          "fixture"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "overte_nearby_entities",
+      "description": "Find real in-world entities near a point via Entities.findEntities - queries the live world, unlike a simple tracked-entity list. Live-only (bridge required). Avatar entities of other users are not visible to scripts (Overte 2026.10.1+).",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "position": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Search center. Omit to search around the local user."
+          },
+          "radius": {
+            "default": 20.0,
+            "description": "Search radius in meters.",
+            "type": "number"
+          },
+          "entity_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Only this type: Box, Sphere, Shape, Model, Zone, Light, Text, Web, ..."
+          },
+          "name_contains": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Only names containing this text (case-insensitive)."
+          }
+        },
+        "type": "object"
       }
     },
     {
       "name": "overte_sampling_assist",
-      "description": "Get multi-step Overte operation guidance via MCP sampling when the host supports it; static plan otherwise. Read-only.",
+      "description": "Get multi-step Overte operation guidance via MCP sampling (FastMCP 3.1+).",
       "inputSchema": {
-        "type": "object",
+        "additionalProperties": false,
         "properties": {
           "goal": {
-            "type": "string",
-            "description": "What you want to accomplish with Overte"
+            "description": "What you want to accomplish with Overte.",
+            "type": "string"
           }
         },
-        "required": ["goal"]
+        "required": [
+          "goal"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "overte_scene_import",
+      "description": "Build a whole scene in one call: many entities, parents before children. On a failure part-way the error lists what was already created so it can be cleaned up. Live-only (bridge required).",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "entities": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Entity property objects (Overte names: type, name, position, dimensions, color, modelURL, parentID, ...), or the Entities array of an Overte export. id/parentID pairs within the set are remapped so hierarchies survive."
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "http(s) URL of an Overte export JSON {\"Entities\": [...]}. Used if entities is omitted."
+          },
+          "offset": {
+            "default": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "description": "Added to every world position in the scene.",
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "name_prefix": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Prefix for every imported entity name."
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "name": "overte_script_inject",
+      "description": "Inject a JavaScript script to govern behavior of an in-world entity.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "entity_id": {
+            "description": "Overte target entity UUID.",
+            "type": "string"
+          },
+          "script_url": {
+            "description": "JavaScript behavior script URL.",
+            "type": "string"
+          },
+          "script_data": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Metadata parameters to inject into the script scope."
+          },
+          "server": {
+            "default": false,
+            "description": "False: client script (`script`, runs in each visitor's Interface). True: server script (`serverScripts`, runs once on the domain's entity-script-server; check it with overte_script_status).",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "entity_id",
+          "script_url"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "overte_script_status",
+      "description": "Is an entity's server script running, and if not, what error did it hit? Reported by the domain's entity-script-server. Client scripts (overte_script_inject without server=True) run in each visitor's Interface and have no central status.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "entity_id": {
+            "description": "Entity with a server script (serverScripts).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "entity_id"
+        ],
+        "type": "object"
       }
     },
     {
       "name": "overte_shutdown",
-      "description": "Orderly self-termination for agents and the fleet launcher. Responds immediately, then exits the process ~500 ms later. Requires confirm=True.",
+      "description": "Orderly self-termination for agents and the fleet launcher.",
       "inputSchema": {
-        "type": "object",
+        "additionalProperties": false,
         "properties": {
           "confirm": {
-            "type": "boolean",
             "default": false,
-            "description": "Must be True to terminate the server process"
+            "description": "Must be True to terminate the server process.",
+            "type": "boolean"
           }
-        }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "name": "overte_zone_spawn",
+      "description": "Create a Zone: skybox (panorama image or flat color), sun, ambient light, haze. Use it to give a world its sky and lighting, e.g. a World Labs panorama as skybox. Live-only (bridge required).",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "position": {
+            "description": "Zone center X, Y, Z.",
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "name": {
+            "default": "Zone",
+            "description": "Entity name.",
+            "type": "string"
+          },
+          "dimensions": {
+            "default": [
+              50.0,
+              50.0,
+              50.0
+            ],
+            "description": "Zone box size in meters; effects apply to visitors inside.",
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "skybox_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Equirectangular panorama (2:1) or cube map URL. Omit for a flat color."
+          },
+          "skybox_color": {
+            "default": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "description": "Skybox tint, 0.0-1.0 RGB (white leaves the image as is).",
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "key_light_color": {
+            "default": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "description": "Sun color, 0.0-1.0 RGB.",
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "key_light_intensity": {
+            "default": 1.0,
+            "description": "Sun intensity.",
+            "type": "number"
+          },
+          "key_light_direction": {
+            "default": [
+              0.0,
+              -1.0,
+              0.0
+            ],
+            "description": "Sun direction (from sun toward ground).",
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "ambient_intensity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Ambient light intensity; omit to inherit."
+          },
+          "ambient_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Ambient light map; defaults to the skybox image when one is set."
+          },
+          "haze": {
+            "default": false,
+            "description": "Distance haze on/off.",
+            "type": "boolean"
+          },
+          "extra_properties": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Extra Zone properties merged in verbatim."
+          }
+        },
+        "required": [
+          "position"
+        ],
+        "type": "object"
       }
     }
   ]

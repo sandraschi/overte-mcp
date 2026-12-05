@@ -1,10 +1,10 @@
 # Status — overte-mcp
 
-**Status**: v0.2.2. `overte_domain_status`, spawn and script inject were verified live on 2026-07-30 through an Interface-hosted bridge. **2026-10-31: headless bridge implemented** (bridge runs as a domain persistent script on an assignment-client, no GUI) and the simulated-success fallbacks were removed. **2026-10-31 assfix (SOTA 0 → 95 self-assessed):** 12 MCP tools, backend LLM proxy (`/api/llm/*`) with the dashboard fully behind it, Inbox page, domain switcher + hero actions, e2e green on Goliath (29 passed), ruff + format + pyright + biome + tsc all clean, MCPB audit `clean, BROKEN 0`. **2026-12-04: headless mode verified live** on Goliath, `just e2e-headless` 20/20 against Overte 2026.04.1 and again 20/20 after upgrading to 2026.10.1 (see "Live headless run" below); the run found and fixed a bug that had kept the bridge from ever installing. FastAPI backend, React dashboard, Tauri 2.0 native wrapper.
+**Status**: v0.3.0 (2026-12-05: 9 new tools, two bridges at once, e2e 40/40 live on Overte 2026.10.1; see "World-building tools" below). Earlier: v0.2.2. `overte_domain_status`, spawn and script inject were verified live on 2026-07-30 through an Interface-hosted bridge. **2026-10-31: headless bridge implemented** (bridge runs as a domain persistent script on an assignment-client, no GUI) and the simulated-success fallbacks were removed. **2026-10-31 assfix (SOTA 0 → 95 self-assessed):** 12 MCP tools, backend LLM proxy (`/api/llm/*`) with the dashboard fully behind it, Inbox page, domain switcher + hero actions, e2e green on Goliath (29 passed), ruff + format + pyright + biome + tsc all clean, MCPB audit `clean, BROKEN 0`. **2026-12-04: headless mode verified live** on Goliath, `just e2e-headless` 20/20 against Overte 2026.04.1 and again 20/20 after upgrading to 2026.10.1 (see "Live headless run" below); the run found and fixed a bug that had kept the bridge from ever installing. FastAPI backend, React dashboard, Tauri 2.0 native wrapper.
 
 **Repo**: `D:\Dev\repos\overte-mcp`
 **Ports**: Backend 11110, Frontend 11111, Overte domain-server admin 40100
-**Updated**: 2026-12-04
+**Updated**: 2026-12-05
 
 ## Runtime
 
@@ -50,6 +50,27 @@ connected; callers that only checked `status` believed entities existed.
   WS round trip with a test-double bridge). Ruff clean.
 - `tests/bridge_harness/run_harness.py`: 14/14. Runs the real bridge script under Node
   in a fake agent engine against the real backend. Found and fixed the filtered-read bug.
+
+## World-building tools (2026-12-05, v0.3.0)
+
+Added and verified live (`just e2e-headless` 40/40 against Overte 2026.10.1, unit 41,
+harness 14/14): `overte_zone_spawn`, `overte_scene_import`, `overte_content_backups` /
+`_create` / `_restore` / `_delete` (the domain's own `/api/backups`),
+`overte_domain_permissions` / `_set`, `overte_script_status`, `overte_script_inject(server=True)`,
+nearby filters `entity_type` / `name_contains`. Bridge hub: agent + Interface bridges at
+once with per-action routing and a persisted handshake token.
+
+Live findings:
+- `Entities.getServerScriptStatus` crashes assignment-client agents (log:
+  `DependencyManager::get(): No instance available for class EntityScriptClient`, then the
+  agent node is killed and restarted). Server-script status is therefore Interface-only;
+  headless it is refused with 409 before the agent is asked (e2e checks the agent keeps
+  its connection). **Not verified live: status through an Interface bridge** (unit-tested
+  only; needs Interface running, and the domain's `localhost` rank currently has
+  `id_can_connect: false`).
+- The bridge refused children placed only by `localPosition` in agent mode; fixed.
+- 13 of the domain's 20 automatic backups from July and early November are flagged
+  `isCorrupted` by the domain-server (pre-existing, not caused by these tools).
 
 ## Live headless run (2026-12-04)
 
@@ -187,9 +208,11 @@ Chat (backend LLM proxy, 4 personalities), Settings (proxy-based LLM detect + GP
 - [x] Verify world persistence: spawn with `permanent=True`, restart domain-server, confirm reload - passed 2026-12-04
 - [x] Upgrade Overte on Goliath 2026.04.1 -> 2026.10.1 and re-run `just e2e-headless` - done 2026-12-04, 20/20. Original note: 2026.10.1 fixes script-engine crashes on world switch/shutdown (PR2305) and script timer reliability (PR2104); known issue #2156 (sporadic script-engine crash on server restart) is still open, so watch the bridge reconnect check. Docker image `overte/overte-server:2026.10.1` is an alternative for CI-style runs.
 - [ ] Decide `permanent=False` semantics (see finding above): keep "everything persists" or give non-permanent spawns a finite default lifetime
-- [ ] One bridge slot: `/api/overte/ws` keeps a single `_active_ws`; an Interface bridge and the agent bridge replace each other. Support both (route avatar calls to interface, the rest to agent) and add a handshake token
-- [ ] Tool gaps: zone/skybox entities (needed for the living-room panorama), scene import (JSON/glTF in one call), content-set backup/restore (`models.json.gz`), domain permissions, forwarding entity script errors through the bridge, pick filters on nearby (Overte PR1608)
-- [ ] Split `http_server.py` (about 1,880 lines, 49 routes) into routers
+- [x] One bridge slot - done 2026-12-05 (`bridge_hub.py`: agent + interface, routing, handshake token)
+- [x] Tool gaps - done 2026-12-05: zones/skybox, scene import (JSON list, Overte export, URL), content backup/restore/delete, standard-rank permissions, server-script status + server inject, nearby type/name filters. Notes: script *errors* are readable only through an Interface bridge (agent crash, see above); Overte's pick-filter parameter (PR1608) is not used, filters are type/name
+- [ ] Verify `overte_script_status` live through an Interface bridge (needs Interface open and the bridge loaded; localhost rank cannot connect at the moment)
+- [ ] glTF scene import: a glTF file is one Model entity today (`overte_entity_spawn`); splitting a multi-node glTF into entities is not built
+- [ ] Split `http_server.py` into routers - started 2026-12-05 (`world_routes.py`); the older routes are still in `http_server.py` (about 1,860 lines)
 - [ ] Large assets tracked in git (`models/`, about 83 MB incl. a 67 MB `.spz`): move to LFS or the model depot
 - [ ] Pre-existing `ruff format` drift in four test files (`tests/bridge_harness/run_harness.py`, `tests/e2e/test_e2e.py`, `tests/unit/test_llm_proxy.py`, `tests/unit/test_tools.py`)
 - [ ] Explore Overte's own Create app (tablet Ctrl+E) — entity palette, lighting/sky controls, as a sanity check against what the MCP tools do programmatically

@@ -138,6 +138,10 @@ Live-only.
 |-----------|------|---------|-------------|
 | `position` | list[float] \| None | `None` | Search center; omit to search around the local user |
 | `radius` | float | `20.0` | Search radius in meters |
+| `entity_type` | str \| None | `None` | Only this type (Box, Sphere, Model, Zone, ...); uses `Entities.findEntitiesByType` |
+| `name_contains` | str \| None | `None` | Only names containing this text, case-insensitive |
+
+Other users' avatar entities are not visible to scripts since Overte 2026.10.1.
 
 ## `overte_fixture_spawn`
 
@@ -168,6 +172,78 @@ Multi-step planning helper via `ctx.sample()` when the MCP host supports
 sampling. Read-only; returns a static plan when sampling isn't available.
 Not yet independently verification-tracked in `STATUS.md` — treat as
 best-effort.
+
+## `overte_zone_spawn`
+
+Creates a Zone entity: skybox (equirectangular panorama, cube map, or flat color),
+sun (key light), ambient light, haze. Visitors inside the zone box get its sky and
+light. Live-only. Verified live 2026-12-05 (zone reads back with its skybox URL).
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `position` | list[float] | required | Zone center |
+| `dimensions` | list[float] | `[50, 50, 50]` | Zone box size in meters |
+| `skybox_url` | str \| None | `None` | Panorama or cube map URL; omit for a flat color |
+| `skybox_color` | list[float] | `[1, 1, 1]` | Tint, 0.0-1.0 RGB |
+| `key_light_color` / `key_light_intensity` / `key_light_direction` | | white / `1.0` / `[0, -1, 0]` | Sun |
+| `ambient_intensity` / `ambient_url` | | inherit / skybox image | Ambient light |
+| `haze` | bool | `False` | Distance haze |
+| `extra_properties` | dict \| None | `None` | Other Zone properties, merged verbatim |
+
+## `overte_scene_import`
+
+Creates many entities in one call, parents before children. `id`/`parentID` pairs
+inside the set are remapped to the new entities; a child given `localPosition` keeps
+its place relative to its parent. Accepts a plain list or the `Entities` array of an
+Overte export, or a `url` to such JSON. On a failure part-way the error lists what
+was created so it can be deleted. Live-only. Verified live 2026-12-05.
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `entities` | list[dict] \| None | `None` | Entity property objects (Overte names) |
+| `url` | str \| None | `None` | http(s) URL of `{"Entities": [...]}` JSON, used if `entities` is omitted |
+| `offset` | list[float] | `[0, 0, 0]` | Added to every world `position` |
+| `name_prefix` | str \| None | `None` | Prefix for every imported name |
+
+## Content backups: `overte_content_backups`, `overte_content_backup_create`, `overte_content_backup_restore`, `overte_content_backup_delete`
+
+The domain-server's own archives (`/api/backups`): entities (`models.json.gz`), asset
+mappings and content settings, including its automatic rolling backups. This is the
+live world's content; the older REST-only `/api/overte/backup` only zips this
+server's local depots. Restore is DESTRUCTIVE (replaces the current content) and needs
+`confirm=True`. Archives flagged `isCorrupted` cannot be restored. Verified live
+2026-12-05: create, restore removes an entity created after the backup, delete.
+
+## `overte_domain_permissions` / `overte_domain_permissions_set`
+
+Read and change the standard-rank permissions (`anonymous`, `friends`, `localhost`,
+`logged-in`): `id_can_connect`, `id_can_rez`, `id_can_rez_tmp`,
+`id_can_rez_avatar_entities`, `id_can_write_to_asset_server`, `id_can_adjust_locks`,
+`id_can_kick`, `id_can_replace_content`, `id_can_connect_past_max_capacity`,
+`id_can_get_and_set_private_user_data`, `id_can_view_asset_urls`. Flags not given stay
+as they are; the change is read back before success is reported (the domain answers
+"success" even to writes it drops). The domain restarts to apply it, so the bridge
+reconnects. Verified live 2026-12-05.
+
+## `overte_script_status`
+
+Run state and last error of an entity's server script (`serverScripts`), as the
+entity-script-server reports it. **Needs the bridge loaded in Interface:** Overte's
+`Entities.getServerScriptStatus` needs `EntityScriptClient`, which assignment-client
+agents do not have, and calling it there crashes the agent (seen live on 2026.10.1,
+2026-12-05). With only the headless agent connected the tool returns
+`needs_interface_bridge` and the agent is never asked. Headless alternative: let the
+server script write a heartbeat into `userData` (depot example `server-heartbeat.js`)
+and read it back. `overte_script_inject(server=True)` attaches a server script.
+
+## Two bridges at once
+
+The headless agent and an Interface bridge can be connected together. World edits go
+to the agent; avatar calls (`get_avatar`, fixtures and searches without a position)
+and server-script status go to Interface. The bridge script served by this backend
+carries a handshake token (stored in `data/.bridge_token`, or `OVERTE_BRIDGE_TOKEN`);
+copies without it are refused. It keeps stale bridge copies out; it is not
+authentication against anyone who can already fetch the script from this server.
 
 ## Why entity/script tools need a bridge at all
 
