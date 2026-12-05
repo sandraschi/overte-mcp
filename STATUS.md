@@ -210,6 +210,8 @@ Chat (backend LLM proxy, 4 personalities), Settings (proxy-based LLM detect + GP
 - [ ] Decide `permanent=False` semantics (see finding above): keep "everything persists" or give non-permanent spawns a finite default lifetime
 - [x] One bridge slot - done 2026-12-05 (`bridge_hub.py`: agent + interface, routing, handshake token)
 - [x] Tool gaps - done 2026-12-05: zones/skybox, scene import (JSON list, Overte export, URL), content backup/restore/delete, standard-rank permissions, server-script status + server inject, nearby type/name filters. Notes: script *errors* are readable only through an Interface bridge (agent crash, see above); Overte's pick-filter parameter (PR1608) is not used, filters are type/name
+- [ ] Content restore: the domain-server can drop the connection while answering `/api/backups/recover/<id>` and still apply the restore (seen live from xrcraft on 2026-12-06; overte-mcp's runs happened to get a 200). Port xrcraft's fix: tolerate the dropped reply and confirm via `installed_content.filename` / `install_time` from `/api/backups`
+- [ ] Successor: `xrcraft` (`D:\Dev\repos\xrcraft`, Rust) took over the Overte driver on 2026-12-06 (live 24/24). Archive this repo once xrcraft covers URL scene import and Sandra has used it for a week
 - [ ] Verify `overte_script_status` live through an Interface bridge (needs Interface open and the bridge loaded; localhost rank cannot connect at the moment)
 - [ ] glTF scene import: a glTF file is one Model entity today (`overte_entity_spawn`); splitting a multi-node glTF into entities is not built
 - [ ] Split `http_server.py` into routers - started 2026-12-05 (`world_routes.py`); the older routes are still in `http_server.py` (about 1,860 lines)
