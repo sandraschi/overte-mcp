@@ -6,6 +6,12 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+### Fixed
+- Content restore no longer trusts the reply to `/api/backups/recover/<id>`: the domain-server
+  can drop it while restoring. A dropped reply is tolerated, and success is confirmed by
+  `installed_content` (filename and a newer install time); otherwise 502. The restore response
+  now carries `installed_content`. Ported from xrcraft.
+
 ## [0.3.0] - 2026-12-05 - World building, content backups, permissions, two bridges
 
 ### Added

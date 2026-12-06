@@ -348,7 +348,10 @@ def world_checks(tag: str) -> None:
         r = call("POST", f"/api/overte/content/backups/{backup['id']}/restore", json={"confirm": False})
         check("restore refuses without confirm", r.status_code == 400, r.json())
         r = call("POST", f"/api/overte/content/backups/{backup['id']}/restore", json={"confirm": True})
-        check("restore started", r.status_code == 200, r.json())
+        check("restore confirmed by installed_content",
+              r.status_code == 200
+              and (r.json().get("installed_content") or {}).get("filename") == backup["id"],
+              r.json())
         wait_for(lambda: not call("GET", "/api/overte/content/backups").json().get("recovery", {}).get("isRecovering"), 60, 2.0)
         # Only a "not found" from a connected bridge counts; a 503 while it reconnects does not.
         def marker_gone():

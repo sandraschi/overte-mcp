@@ -94,6 +94,40 @@ async def write_and_verify(
     )
 
 
+async def restore_and_verify(backup_id: str, attempts: int = 30) -> dict[str, Any]:
+    """Start a backup restore and confirm it by `installed_content`, not by the reply.
+
+    The domain-server can drop the connection while answering the recover call (seen live
+    on 2026.10.1, the restore still happened), so the reply proves nothing either way.
+    Success is the backup showing as installed content with a newer install time."""
+
+    def installed(doc: dict[str, Any]) -> tuple[str | None, int]:
+        ic = doc.get("installed_content") or {}
+        return ic.get("filename"), int(ic.get("install_time") or 0)
+
+    _, before = installed((await request("GET", "/api/backups")).json())
+    try:
+        await request("POST", f"/api/backups/recover/{backup_id}", timeout=60.0)
+    except HTTPException as e:
+        if not str(e.detail).startswith("domain_unreachable"):
+            raise
+    last = "no answer"
+    for _ in range(attempts):
+        try:
+            doc = (await request("GET", "/api/backups")).json()
+            name, at = installed(doc)
+            if name == backup_id and at > before:
+                return doc.get("installed_content") or {}
+            last = f"installed content is {name or '(none)'}"
+        except HTTPException as e:
+            last = str(e.detail)
+        await asyncio.sleep(2.0)
+    raise HTTPException(
+        status_code=502,
+        detail=f"restore of {backup_id} was sent but did not show as installed ({last})",
+    )
+
+
 def rgb01(
     rgb: list[float] | None, default: tuple[float, float, float] = (1.0, 1.0, 1.0)
 ) -> dict[str, int]:

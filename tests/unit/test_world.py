@@ -242,13 +242,20 @@ class _FakeAdmin:
         ]
         self.calls = []
         self.drop_writes = False
+        self.installed = {"filename": "autobackup-daily-1.zip", "install_time": 100}
+        self.drop_recover_reply = False
+        self.ignore_recover = False
 
     async def request(self, method, url, **kw):
         path = url.split(":40100", 1)[-1]
         self.calls.append((method, path))
         req = httpx.Request(method, url)
         if path == "/api/backups" and method == "GET":
-            return httpx.Response(200, json={"backups": self.backups, "status": {}}, request=req)
+            return httpx.Response(
+                200,
+                json={"backups": self.backups, "status": {}, "installed_content": self.installed},
+                request=req,
+            )
         if path == "/api/backups" and method == "POST":
             name = kw["data"]["name"]
             self.backups.append(
@@ -260,9 +267,16 @@ class _FakeAdmin:
                 }
             )
             return httpx.Response(200, json={"success": True}, request=req)
-        if path.startswith("/api/backups/recover/") or (
-            method == "DELETE" and path.startswith("/api/backups/")
-        ):
+        if path.startswith("/api/backups/recover/"):
+            if not self.ignore_recover:
+                self.installed = {
+                    "filename": path.rsplit("/", 1)[-1],
+                    "install_time": self.installed["install_time"] + 1,
+                }
+            if self.drop_recover_reply:
+                raise httpx.RemoteProtocolError("server disconnected", request=req)
+            return httpx.Response(200, json={"success": True}, request=req)
+        if method == "DELETE" and path.startswith("/api/backups/"):
             return httpx.Response(200, json={"success": True}, request=req)
         if path == "/settings.json" and method == "GET":
             return httpx.Response(
@@ -295,7 +309,8 @@ def test_content_backup_create_list_restore_delete(client, fake_admin):
     r = client.post(f"/api/overte/content/backups/{bid}/restore", json={})
     assert r.status_code == 400 and "confirm_required" in r.json()["detail"]
     r = client.post(f"/api/overte/content/backups/{bid}/restore", json={"confirm": True})
-    assert r.status_code == 200
+    assert r.status_code == 200, r.text
+    assert r.json()["installed_content"]["filename"] == bid
     assert ("POST", f"/api/backups/recover/{bid}") in fake_admin.calls
 
     assert client.delete(f"/api/overte/content/backups/{bid}").status_code == 200
@@ -303,6 +318,21 @@ def test_content_backup_create_list_restore_delete(client, fake_admin):
     assert client.post(
         "/api/overte/content/backups/..%2Fx/restore", json={"confirm": True}
     ).status_code in (400, 404)
+
+
+def test_restore_survives_dropped_reply_and_reports_ignored_recover(client, fake_admin):
+    bid = client.post("/api/overte/content/backups", json={"name": "x"}).json()["backup"]["id"]
+    fake_admin.drop_recover_reply = True
+    r = client.post(f"/api/overte/content/backups/{bid}/restore", json={"confirm": True})
+    assert r.status_code == 200, r.text
+    assert r.json()["installed_content"]["filename"] == bid
+
+    fake_admin.drop_recover_reply = False
+    fake_admin.ignore_recover = True
+    other = "autobackup-daily-1.zip"
+    r = client.post(f"/api/overte/content/backups/{other}/restore", json={"confirm": True})
+    assert r.status_code == 502
+    assert "did not show as installed" in r.json()["detail"]
 
 
 def test_permissions_set_reads_back(client, fake_admin):

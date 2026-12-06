@@ -860,7 +860,13 @@ async def overte_content_backup_restore(
     overte_content_backup_restore(backup_id="backup-before-redecorating-2026-12-05_20-01-00.zip", confirm=True)
     """
     result = await restore_content_backup_impl(backup_id, confirm)
-    return _wrap(result, "Restore started.", "Restore failed.", backup_id="backup_id")
+    return _wrap(
+        result,
+        "Restored: the domain reports the backup as its installed content.",
+        "Restore failed.",
+        backup_id="backup_id",
+        installed_content="installed_content",
+    )
 
 
 @mcp.tool(annotations=_DESTRUCTIVE)

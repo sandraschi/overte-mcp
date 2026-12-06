@@ -302,12 +302,13 @@ async def restore_content_backup(backup_id: str, req: ContentBackupRestoreInput)
             status_code=400,
             detail="confirm_required: restoring replaces the domain's current content; pass confirm=true",
         )
-    await da.request("POST", f"/api/backups/recover/{backup_id}", timeout=60.0)
+    installed = await da.restore_and_verify(backup_id)
     return {
         "status": "success",
         "source": "live",
         "backup_id": backup_id,
-        "message": "Recovery started; the entity server reloads the restored content.",
+        "installed_content": installed,
+        "message": "Restored: the domain reports the backup as its installed content.",
     }
 
 
