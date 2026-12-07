@@ -61,3 +61,6 @@ mcpb/src/
 
 
 build/
+
+# editor and agent backup files
+*.bak_*
