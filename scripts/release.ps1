@@ -263,8 +263,10 @@ if (-not $SkipMcpb) {
 
         # The README one-liner (releases/latest/download/install.ps1) needs the installer the
         # pack script generates, and that installer downloads releases/latest/.../overte-mcp.mcpb.
-        $inst = Get-ChildItem -Path (Join-Path $RepoRoot 'dist'), (Join-Path $RepoRoot 'mcpb'), $RepoRoot -Filter 'install.ps1' -ErrorAction SilentlyContinue |
-            Where-Object { $_.LastWriteTime -ge $packStart } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+        # No freshness filter: a generator that copies a template keeps the template's mtime.
+        # The content check below is what proves it is the right file.
+        $inst = @((Join-Path $RepoRoot 'dist\install.ps1'), (Join-Path $RepoRoot 'mcpb\install.ps1'), (Join-Path $RepoRoot 'install.ps1')) |
+            Where-Object { Test-Path $_ } | Select-Object -First 1 | ForEach-Object { Get-Item $_ }
         if (-not $inst) {
             Write-Fail 'The pack script wrote no install.ps1' 'README promises: irm .../releases/latest/download/install.ps1 | iex' `
                 'Check where mcp-central-docs\scripts\fleet-mcpb-pack.ps1 writes install.ps1'
