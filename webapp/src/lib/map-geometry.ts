@@ -139,15 +139,18 @@ export function nudge(
     case "rotR": {
       const a = yawQuat(key === "rotL" ? yawStep : -yawStep);
       const q = e.rotation ?? { x: 0, y: 0, z: 0, w: 1 };
-      // a * q (Hamilton product), a is a pure Y rotation
+      // a * q (Hamilton product), a is a pure Y rotation. Renormalised: wire values are
+      // rounded, and an off-unit quaternion would scale (and so tilt) what it rotates.
+      const r = {
+        x: a.w * q.x + a.y * q.z,
+        y: a.w * q.y + a.y * q.w,
+        z: a.w * q.z - a.y * q.x,
+        w: a.w * q.w - a.y * q.y,
+      };
+      const n = Math.hypot(r.x, r.y, r.z, r.w) || 1;
       return {
         position: { ...p },
-        rotation: {
-          x: a.w * q.x + a.y * q.z,
-          y: a.w * q.y + a.y * q.w,
-          z: a.w * q.z - a.y * q.x,
-          w: a.w * q.w - a.y * q.y,
-        },
+        rotation: { x: r.x / n, y: r.y / n, z: r.z / n, w: r.w / n },
       };
     }
   }
@@ -180,4 +183,37 @@ export function shouldHandleKey(target: EventTarget | null): boolean {
   if (t.isContentEditable) return false;
   const tag = (t.tagName ?? "").toUpperCase();
   return tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT";
+}
+
+/**
+ * View that frames the entities: the solids only (a big zone would otherwise zoom the map
+ * out to nothing), or the zones when there are no solids. Null when the list is empty.
+ */
+export function fitView(
+  list: MapEntity[],
+  size: { width: number; height: number },
+): { cx: number; cz: number; scale: number } | null {
+  const solid = list.filter((e) => e.type !== "Zone");
+  const use = solid.length ? solid : list;
+  if (!use.length) return null;
+  let x0 = Infinity;
+  let x1 = -Infinity;
+  let z0 = Infinity;
+  let z1 = -Infinity;
+  for (const e of use) {
+    const f = footprint(e);
+    const hw = (Number.isFinite(f.w) ? f.w : DEFAULT_SIZE) / 2;
+    const hd = (Number.isFinite(f.d) ? f.d : DEFAULT_SIZE) / 2;
+    x0 = Math.min(x0, f.cx - hw);
+    x1 = Math.max(x1, f.cx + hw);
+    z0 = Math.min(z0, f.cz - hd);
+    z1 = Math.max(z1, f.cz + hd);
+  }
+  const w = Math.max(x1 - x0, 1) * 1.2;
+  const h = Math.max(z1 - z0, 1) * 1.2;
+  return {
+    cx: (x0 + x1) / 2,
+    cz: (z0 + z1) / 2,
+    scale: Math.min(200, Math.max(2, Math.min(size.width / w, size.height / h))),
+  };
 }

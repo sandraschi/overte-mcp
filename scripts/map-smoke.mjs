@@ -1,32 +1,21 @@
 // Headless smoke test for the World Map page. Starts the Vite dev server,
 // mocks the backend via page.route, drives the page, writes reports/map-smoke.png.
 // Run from the repo root:  node scripts/map-smoke.mjs
-import { spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
-import net from "node:net";
 import path from "node:path";
-import { createRequire } from "node:module";
-import { fileURLToPath } from "node:url";
-
-// Playwright is installed globally; ESM imports ignore NODE_PATH, require does not.
-const { chromium } = createRequire(import.meta.url)("playwright");
-
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const PORT = 11111;
-const results = [];
-const check = (name, ok, detail = "") => {
-  results.push(ok);
-  console.log(`${ok ? "PASS" : "FAIL"}  ${name}${ok ? "" : detail ? ` -- ${detail}` : ""}`);
-};
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-function portOpen() {
-  return new Promise((resolve) => {
-    const s = net.connect(PORT, "127.0.0.1");
-    s.on("connect", () => (s.destroy(), resolve(true)));
-    s.on("error", () => resolve(false));
-  });
-}
+import {
+  PORT,
+  check,
+  crashed,
+  finish,
+  fulfillJson,
+  fulfillPreflight,
+  happensWithin,
+  launchBrowser,
+  root,
+  startDevServer,
+  waitFor,
+} from "./smoke-lib.mjs";
 
 const ENTITIES = [
   {
@@ -53,6 +42,15 @@ const ENTITIES = [
     dimensions: { x: 16, y: 10, z: 12 },
     rotation: { x: 0, y: 0.2588, z: 0, w: 0.9659 },
   },
+  // Above the default Y slice (-10..50): returned by the bridge, never drawn by default.
+  {
+    id: "sky-1",
+    name: "Sky Box",
+    type: "Box",
+    position: { x: 1, y: 100, z: 1 },
+    dimensions: { x: 1, y: 1, z: 1 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+  },
 ];
 const PROPS = {
   props: [
@@ -62,30 +60,11 @@ const PROPS = {
   errors: [],
   categories: ["furniture", "lighting"],
 };
+const DUP_SKIPPED = ["id", "created", "localDimensions", "itemName", "actionData"];
 
-const dev = spawn("bun", ["run", "dev", "--port", String(PORT), "--strictPort"], {
-  cwd: path.join(root, "webapp"),
-  stdio: "ignore",
-  detached: true,
-});
-const killDev = () => {
-  try {
-    process.kill(-dev.pid, "SIGTERM");
-  } catch {}
-};
-process.on("exit", killDev);
-for (const sig of ["SIGINT", "SIGTERM"])
-  process.on(sig, () => {
-    killDev();
-    process.exit(130);
-  });
-
-let browser;
 try {
-  for (let i = 0; i < 100 && !(await portOpen()); i++) await sleep(200);
-  if (!(await portOpen())) throw new Error("dev server did not start");
-
-  browser = await chromium.launch({ headless: true });
+  await startDevServer();
+  const browser = await launchBrowser();
   const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 }, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
 
@@ -96,6 +75,8 @@ try {
   page.on("pageerror", (e) => consoleErrors.push(String(e)));
 
   let nearbyDown = false;
+  const nearbyAt = [];
+  const nearbyBodies = [];
   const updates = [];
   const spawns = [];
   const dupSpawns = [];
@@ -103,26 +84,15 @@ try {
   await page.route("**/api/**", async (route) => {
     const req = route.request();
     const p = new URL(req.url()).pathname;
-    const json = (status, body) =>
-      route.fulfill({
-        status,
-        contentType: "application/json",
-        headers: { "access-control-allow-origin": "*" },
-        body: JSON.stringify(body),
-      });
-    if (req.method() === "OPTIONS")
-      return route.fulfill({
-        status: 204,
-        headers: {
-          "access-control-allow-origin": "*",
-          "access-control-allow-headers": "*",
-          "access-control-allow-methods": "*",
-        },
-      });
-    if (p === "/api/overte/nearby")
+    const json = (status, body) => fulfillJson(route, status, body);
+    if (req.method() === "OPTIONS") return fulfillPreflight(route);
+    if (p === "/api/overte/nearby") {
+      nearbyAt.push(Date.now());
+      nearbyBodies.push(req.postDataJSON());
       return nearbyDown
         ? json(503, { detail: "bridge_not_connected: no Interface or headless bridge attached" })
         : json(200, { items: ENTITIES, count: ENTITIES.length });
+    }
     if (p === "/api/overte/entity/box-1")
       return json(200, {
         properties: {
@@ -133,6 +103,9 @@ try {
           text: "hi",
           backgroundColor: { red: 1, green: 2, blue: 3 },
           dimensions: { x: 2, y: 1, z: 2 },
+          localDimensions: { x: 2, y: 1, z: 2 },
+          itemName: "Certified Box",
+          actionData: "AAAA",
           color: { red: 255, green: 0, blue: 0 },
         },
       });
@@ -153,16 +126,70 @@ try {
     return json(404, { detail: "unmocked" });
   });
 
+  const drawn = () => page.locator("[data-testid=map-entity]").count();
+  const isDrawn = (id) => page.locator(`[data-testid=map-entity][data-entity-id="${id}"]`).count();
+
   await page.goto(`http://127.0.0.1:${PORT}/map`);
 
-  // 1. three entities
-  let n = 0;
-  try {
-    await page.waitForSelector('[data-testid=map-entity]', { timeout: 8000 });
-    await sleep(300);
-    n = await page.locator("[data-testid=map-entity]").count();
-  } catch {}
+  // 1. three entities inside the slice
+  await waitFor(async () => (await drawn()) === 3, 8000);
+  const n = await drawn();
   check("renders 3 map-entity elements", n === 3, `got ${n}`);
+
+  // 1b. Y slice: the entity at y=100 is outside -10..50 and not drawn; widening shows it
+  check("entity outside the Y slice is not drawn", (await isDrawn("sky-1")) === 0);
+  await page.getByLabel("Y max").fill("200");
+  check(
+    "raising Y max to 200 draws it",
+    await waitFor(async () => (await isDrawn("sky-1")) === 1, 3000),
+  );
+  await page.getByLabel("Y max").fill("50");
+  check(
+    "lowering Y max back to 50 hides it again",
+    await waitFor(async () => (await isDrawn("sky-1")) === 0 && (await drawn()) === 3, 3000),
+  );
+
+  // 1c. Pause: no nearby request for 4 s while paused, polling resumes after
+  await page.locator("[data-testid=pause-btn]").click();
+  await waitFor(async () => (await page.locator("[data-testid=pause-btn]").getAttribute("aria-pressed")) === "true", 2000);
+  const pausedAt = nearbyAt.length;
+  const pollWhilePaused = await happensWithin(() => nearbyAt.length > pausedAt, 4000);
+  check("no nearby request while paused for 4 s", !pollWhilePaused, `${nearbyAt.length - pausedAt} request(s)`);
+  await page.locator("[data-testid=pause-btn]").click();
+  const resumedAt = nearbyAt.length;
+  check("polling resumes after Resume", await waitFor(() => nearbyAt.length > resumedAt, 6000));
+
+  // 1d. committed inputs: focus + blur after a pan does not recentre; radius clamps
+  const svgEl = page.locator("[data-testid=map-svg]");
+  const viewOf = async () => JSON.parse(await svgEl.getAttribute("data-view"));
+  const sb = await svgEl.boundingBox();
+  await page.mouse.move(sb.x + sb.width * 0.5, sb.y + sb.height * 0.2);
+  await page.mouse.down();
+  await page.mouse.move(sb.x + sb.width * 0.3, sb.y + sb.height * 0.3, { steps: 5 });
+  await page.mouse.up();
+  const panned = await viewOf();
+  await page.getByLabel("Centre X").focus();
+  await page.getByLabel("Centre X").blur();
+  const after = await viewOf();
+  check(
+    "focusing and blurring Centre X after a pan does not recentre",
+    panned.cx !== 0 && after.cx === panned.cx && after.cz === panned.cz,
+    `panned ${panned.cx},${panned.cz} after ${after.cx},${after.cz}`,
+  );
+  await page.getByLabel("Radius").fill("1000");
+  await page.getByLabel("Radius").press("Enter");
+  check(
+    "radius 1000 is clamped to 500 and queried",
+    await waitFor(() => nearbyBodies.some((b) => b.radius === 500), 3000),
+    JSON.stringify(nearbyBodies.at(-1)),
+  );
+  await page.getByLabel("Radius").fill("1000");
+  await page.getByLabel("Radius").press("Enter");
+  check(
+    'radius "1000" when already 500 shows "500"',
+    await waitFor(async () => (await page.getByLabel("Radius").inputValue()) === "500", 2000),
+    await page.getByLabel("Radius").inputValue(),
+  );
 
   // 2. select the box
   try {
@@ -175,7 +202,7 @@ try {
 
   // 3. d nudges +x by step
   await page.keyboard.press("d");
-  await sleep(400);
+  await waitFor(() => updates.length > 0, 3000);
   const u = updates[0];
   check(
     "pressing d POSTs update with x + step",
@@ -185,30 +212,26 @@ try {
 
   // 4. typing in the props search sends no update
   const before = updates.length;
-  await page.locator('[data-testid=prop-search]').click();
+  await page.locator("[data-testid=prop-search]").click();
   await page.keyboard.type("dddd");
-  await sleep(300);
-  check("typing d in the props search box sends no update", updates.length === before);
+  check("typing d in the props search box sends no update", !(await happensWithin(() => updates.length > before, 500)));
   check(
     "search box keeps typed text",
     (await page.locator("[data-testid=prop-search]").inputValue()) === "dddd",
   );
   await page.locator("[data-testid=prop-search]").fill("");
 
-  // 4b. Duplicate copies the fetched properties
+  // 4b. Duplicate copies the fetched properties, minus instance/certificate/local ones
   await page.getByRole("button", { name: /Duplicate/ }).click();
-  await sleep(500);
+  await waitFor(() => dupSpawns.length > 0, 3000);
   const d = dupSpawns[0];
   check(
-    "Duplicate spawns with fetched properties, +1 x, no id/created",
-    !!d &&
-      d.extra_properties?.shape === "Cylinder" &&
-      d.extra_properties?.text === "hi" &&
-      !("id" in d.extra_properties) &&
-      !("created" in d.extra_properties) &&
-      Math.abs(d.position[0] - 1) < 1e-6,
+    "Duplicate spawns with fetched properties at +1 x",
+    !!d && d.extra_properties?.shape === "Cylinder" && d.extra_properties?.text === "hi" && Math.abs(d.position[0] - 1) < 1e-6,
     JSON.stringify(d),
   );
+  const leaked = DUP_SKIPPED.filter((k) => d?.extra_properties && k in d.extra_properties);
+  check(`Duplicate sends none of ${DUP_SKIPPED.join(", ")}`, !!d && leaked.length === 0, `sent ${leaked}`);
 
   // 5. arm a prop, click the map
   await page.locator('[data-testid=prop-item][data-prop-id="bench"]').click();
@@ -218,7 +241,7 @@ try {
   const cx = box.x + box.width * 0.1;
   const cy = box.y + box.height * 0.9;
   await page.mouse.click(cx, cy);
-  await sleep(500);
+  await waitFor(() => spawns.length > 0, 3000);
   const expX = view.cx + (cx - box.x - view.width / 2) / view.scale;
   const expZ = view.cz + (cy - box.y - view.height / 2) / view.scale;
   const s = spawns[0];
@@ -234,7 +257,7 @@ try {
   nearbyDown = true;
   await page.waitForSelector("[data-testid=map-banner]", { timeout: 8000 }).catch(() => {});
   const banner = (await page.locator("[data-testid=map-banner]").first().textContent().catch(() => "")) ?? "";
-  const still = await page.locator("[data-testid=map-entity]").count();
+  const still = await drawn();
   check('503 shows "Bridge not connected" banner', banner.includes("Bridge not connected"), banner);
   check("entities stay drawn during the outage", still === 3, `got ${still}`);
 
@@ -244,12 +267,6 @@ try {
   check("no unmocked API calls", unexpected.length === 0, unexpected.join(", "));
   check("no console errors", consoleErrors.length === 0, consoleErrors.join(" | "));
 } catch (e) {
-  console.log(`FAIL  smoke crashed -- ${e}`);
-  results.push(false);
-} finally {
-  await browser?.close();
-  killDev();
+  crashed(e);
 }
-const failed = results.filter((r) => !r).length;
-console.log(failed ? `\n${failed} check(s) failed` : "\nall checks passed");
-process.exit(failed ? 1 : 0);
+await finish();

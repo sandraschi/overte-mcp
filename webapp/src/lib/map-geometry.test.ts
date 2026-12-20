@@ -1,10 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import {
+  fitView,
   footprint,
   inSlice,
   keyToNudge,
   type MapEntity,
   nudge,
+  type Quat,
   screenToWorld,
   shouldHandleKey,
   typeColor,
@@ -147,5 +149,68 @@ describe("typeColor", () => {
   test("known and fallback", () => {
     expect(typeColor("Box")).not.toBe(typeColor("Sphere"));
     expect(typeColor("Mystery")).toBe(typeColor("other"));
+  });
+});
+
+const qmul = (a: Quat, b: Quat): Quat => ({
+  x: a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
+  y: a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,
+  z: a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w,
+  w: a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z,
+});
+const norm = (q: Quat) => Math.hypot(q.x, q.y, q.z, q.w);
+const scaleQ = (q: Quat, k: number): Quat => ({ x: q.x * k, y: q.y * k, z: q.z * k, w: q.w * k });
+/** y of the forward vector (0,0,-1) rotated by q; q is used as given (no normalising). */
+const forwardY = (q: Quat) => -2 * (q.y * q.z - q.w * q.x);
+
+describe("rotating a pitched entity", () => {
+  const half = (30 * Math.PI) / 360;
+  const pitched = qmul(yawQuat(60), { x: Math.sin(half), y: 0, z: 0, w: Math.cos(half) });
+  // As read back over the wire: float rounding leaves it slightly off unit length.
+  const wire = scaleQ(pitched, 1.001);
+
+  for (const [key, delta] of [
+    ["rotL", 15],
+    ["rotR", -15],
+  ] as const) {
+    test(`${key} changes yaw by exactly ${delta} and keeps pitch`, () => {
+      const r = nudge(box({ rotation: wire }), key, 0.5).rotation as Quat;
+      expect(Math.abs(norm(r) - 1)).toBeLessThan(1e-12);
+      expect(Math.abs(yawDeg(r) - (yawDeg(pitched) + delta))).toBeLessThan(1e-9);
+      expect(Math.abs(forwardY(r) - forwardY(pitched))).toBeLessThan(1e-9);
+    });
+  }
+
+  test("24 quarter-steps come back to the start, still unit length", () => {
+    let q: Quat = pitched;
+    for (let i = 0; i < 24; i++) q = nudge(box({ rotation: q }), "rotL", 0.5).rotation as Quat;
+    expect(Math.abs(norm(q) - 1)).toBeLessThan(1e-12);
+    expect(Math.abs(yawDeg(q) - yawDeg(pitched))).toBeLessThan(1e-9);
+    expect(Math.abs(forwardY(q) - forwardY(pitched))).toBeLessThan(1e-9);
+  });
+});
+
+describe("fitView", () => {
+  const size = { width: 800, height: 600 };
+  const zone = box({
+    id: "z",
+    type: "Zone",
+    position: { x: 100, y: 0, z: 100 },
+    dimensions: { x: 50, y: 10, z: 50 },
+  });
+  test("frames the solids and ignores zones when there are solids", () => {
+    const v = fitView([box({ position: { x: 2, y: 0, z: 4 } }), zone], size);
+    expect(v?.cx).toBeCloseTo(2, 9);
+    expect(v?.cz).toBeCloseTo(4, 9);
+  });
+  test("frames the zones when there are no solids", () => {
+    const v = fitView([zone], size);
+    expect(v?.cx).toBeCloseTo(100, 9);
+    expect(v?.cz).toBeCloseTo(100, 9);
+    // 50 m zone * 1.2 margin across the 600 px height
+    expect(v?.scale).toBeCloseTo(600 / 60, 9);
+  });
+  test("nothing to frame gives null", () => {
+    expect(fitView([], size)).toBeNull();
   });
 });

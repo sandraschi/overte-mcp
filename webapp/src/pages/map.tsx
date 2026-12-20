@@ -4,9 +4,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ControllerPanel } from "../components/map/ControllerPanel";
 import { MapCanvas } from "../components/map/MapCanvas";
 import { PropPalette } from "../components/map/PropPalette";
+import { duplicateExtra, resolveCommit } from "../lib/map-actions";
 import { mapApi } from "../lib/map-api";
 import {
-  footprint,
+  fitView,
   inSlice,
   keyToNudge,
   type MapEntity,
@@ -18,54 +19,25 @@ import {
 } from "../lib/map-geometry";
 
 type View = { cx: number; cz: number; scale: number };
-// Read-only or instance-specific properties that must not be copied onto a duplicate.
-// name/type/dimensions/color/modelURL are sent as dedicated spawn fields instead.
-const DUPLICATE_SKIP = new Set([
-  "id",
-  "position",
-  "parentID",
-  "lifetime",
-  "created",
-  "lastEdited",
-  "lastEditedBy",
-  "owningAvatarID",
-  "localPosition",
-  "localRotation",
-  "localVelocity",
-  "localAngularVelocity",
-  "age",
-  "ageAsText",
-  "clientOnly",
-  "avatarEntity",
-  "entityHostType",
-  "queryAACube",
-  "boundingBox",
-  "naturalDimensions",
-  "naturalPosition",
-  "renderInfo",
-  "cloneOriginID",
-  "certificateID",
-  "staticCertificateVersion",
-  "name",
-  "type",
-  "dimensions",
-  "color",
-  "modelURL",
-]);
 
 type Override = { position: Vec3; rotation?: Quat };
 
 const DEFAULT_VIEW: View = { cx: 0, cz: 0, scale: 25 };
 const MAX_RADIUS = 500;
+const clampRadius = (n: number) => Math.min(MAX_RADIUS, Math.max(1, n));
 const num = (v: string, fallback = 0) => {
   const n = Number(v);
   return Number.isFinite(n) ? n : fallback;
 };
 
-/** Number input that keeps raw text while typing and commits on blur or Enter. */
+/**
+ * Number input that keeps raw text while typing and commits on blur or Enter, but only
+ * when the (clamped) value differs from the current one.
+ */
 function CommitInput({
   value,
   onCommit,
+  clamp,
   label,
   className,
   min,
@@ -73,6 +45,7 @@ function CommitInput({
 }: {
   value: number;
   onCommit: (n: number) => void;
+  clamp?: (n: number) => number;
   label: string;
   className: string;
   min?: number;
@@ -81,9 +54,9 @@ function CommitInput({
   const [raw, setRaw] = useState(String(value));
   useEffect(() => setRaw(String(value)), [value]);
   const commit = () => {
-    const n = Number(raw);
-    if (raw.trim() === "" || !Number.isFinite(n)) setRaw(String(value));
-    else onCommit(n);
+    const r = resolveCommit(raw, value, clamp);
+    setRaw(r.text);
+    if (r.commit !== null) onCommit(r.commit);
   };
   return (
     <input
@@ -158,29 +131,8 @@ export function MapPage() {
 
   const fit = useCallback(
     (list: MapEntity[]) => {
-      const solid = list.filter((e) => e.type !== "Zone");
-      const use = solid.length ? solid : list;
-      if (!use.length) return;
-      let x0 = Infinity;
-      let x1 = -Infinity;
-      let z0 = Infinity;
-      let z1 = -Infinity;
-      for (const e of use) {
-        const f = footprint(e);
-        const hw = (Number.isFinite(f.w) ? f.w : 0.2) / 2;
-        const hd = (Number.isFinite(f.d) ? f.d : 0.2) / 2;
-        x0 = Math.min(x0, f.cx - hw);
-        x1 = Math.max(x1, f.cx + hw);
-        z0 = Math.min(z0, f.cz - hd);
-        z1 = Math.max(z1, f.cz + hd);
-      }
-      const w = Math.max(x1 - x0, 1) * 1.2;
-      const h = Math.max(z1 - z0, 1) * 1.2;
-      setView({
-        cx: (x0 + x1) / 2,
-        cz: (z0 + z1) / 2,
-        scale: Math.min(200, Math.max(2, Math.min(size.width / w, size.height / h))),
-      });
+      const v = fitView(list, size);
+      if (v) setView(v);
     },
     [size],
   );
@@ -267,10 +219,7 @@ export function MapPage() {
       const p = r.properties ?? {};
       const col = p.color as { red: number; green: number; blue: number } | undefined;
       const dims = (p.dimensions as Vec3 | undefined) ?? selected.dimensions;
-      const extra: Record<string, unknown> = {};
-      for (const [k, v] of Object.entries(p)) {
-        if (!DUPLICATE_SKIP.has(k)) extra[k] = v;
-      }
+      const extra = duplicateExtra(p);
       if (selected.rotation) extra.rotation = selected.rotation;
       if (!permanent) extra.lifetime = 3600;
       await mapApi("/api/overte/spawn", {
@@ -398,7 +347,8 @@ export function MapPage() {
             min={1}
             max={MAX_RADIUS}
             value={radius}
-            onCommit={(n) => setRadius(Math.min(MAX_RADIUS, Math.max(1, n)))}
+            clamp={clampRadius}
+            onCommit={setRadius}
           />
         </label>
         <label className="space-y-1">

@@ -332,8 +332,10 @@ export function HelpPage() {
                 The <strong>World Map</strong> page (<code>/map</code>) draws the live domain from
                 above. It reads <code>/api/overte/nearby</code> every 3 seconds (Pause stops the
                 polling). The Y slice hides entities outside a height band. Zones are drawn as
-                outlines under everything else. If the bridge goes away, the last drawing stays
-                greyed out with the reason in a banner; it is never shown as an empty domain.
+                outlines under everything else. Fit frames the solid entities and ignores zones,
+                unless there are only zones, then it frames those. If the bridge goes away, the last
+                drawing stays greyed out with the reason in a banner; it is never shown as an empty
+                domain.
               </p>
               <p>
                 Click an entity to select it. The controller panel moves it by the chosen step

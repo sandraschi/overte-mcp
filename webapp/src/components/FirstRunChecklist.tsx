@@ -2,13 +2,15 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, CircleDashed, ListChecks, X } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Link } from "react-router-dom";
-import { allDone, deriveSteps, type StepState } from "../lib/checklist";
+import { allDone, deriveSteps, domainProblem, type StepState } from "../lib/checklist";
 import { ApiError, mapApi } from "../lib/map-api";
 
 export const DISMISS_KEY = "overte-mcp.checklist.dismissed";
 
 interface BridgeStatus {
   connected: boolean;
+  /** Absent on backends older than 0.4.0; null when the domain admin API is unreadable. */
+  installed?: boolean | null;
 }
 
 const MARK: Record<StepState, { glyph: ReactNode; cls: string; label: string }> = {
@@ -85,8 +87,16 @@ export function FirstRunChecklist({ host, port }: { host: string; port: number }
         ? false
         : undefined,
     bridgeConnected: connected,
+    bridgeInstalled: bridge.data?.installed,
     entityCount: nearby.data?.count,
   });
+
+  // No flash: decide nothing until the first status and bridge answers (or errors) are in,
+  // and, with a connected bridge, the first entity count (else step 4 reads "unknown" for
+  // a moment and an all-green setup flashes the checklist).
+  if (domain.isPending || bridge.isPending || (connected === true && nearby.isPending)) {
+    return null;
+  }
 
   const show = forced || (!dismissed && !allDone(steps));
   if (!show) {
@@ -111,6 +121,7 @@ export function FirstRunChecklist({ host, port }: { host: string; port: number }
     setDismissed(true);
     setForced(false);
   };
+  const problem = domainProblem(domain.error);
   const installErr = install.error
     ? install.error instanceof ApiError || install.error instanceof Error
       ? install.error.message
@@ -142,7 +153,11 @@ export function FirstRunChecklist({ host, port }: { host: string; port: number }
             "Domain server is answering."
           ) : (
             <>
-              {steps.domain === "todo" ? "No domain server answered. " : "Checking… "}
+              {problem === "backend"
+                ? "overte-mcp backend not reachable. "
+                : problem === "domain" || steps.domain === "todo"
+                  ? "No domain server answered. "
+                  : "Checking… "}
               <Link to="/help#get-overte" className={linkCls}>
                 Help → Get Overte
               </Link>
@@ -151,10 +166,16 @@ export function FirstRunChecklist({ host, port }: { host: string; port: number }
         </Step>
         <Step n={2} state={steps.installed} title="Bridge installed">
           {steps.installed === "done" ? (
-            "Bridge is running, so it is installed."
+            bridge.data?.installed === true ? (
+              "Bridge is registered as a domain persistent script."
+            ) : (
+              "Bridge is running, so it is installed."
+            )
           ) : (
             <span className="flex flex-wrap items-center gap-2">
-              Install status is not reported until the bridge connects.
+              {steps.installed === "todo"
+                ? "Bridge is not registered on the domain."
+                : "Install status is not reported until the bridge connects."}
               <button
                 type="button"
                 data-testid="checklist-install"
@@ -178,7 +199,9 @@ export function FirstRunChecklist({ host, port }: { host: string; port: number }
             "Bridge is connected."
           ) : (
             <>
-              waiting for the assignment-client agent…{" "}
+              {steps.connected === "unknown"
+                ? "Checking…"
+                : "waiting for the assignment-client agent…"}{" "}
               <Link to="/help" className={linkCls}>
                 Help
               </Link>
