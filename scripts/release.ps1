@@ -372,7 +372,13 @@ if (-not $SkipSidecar -and -not $SkipNsis) {
         }
 
         $env:MCP_PORT = "$Port"
-        $proc = Start-Process $sidecarExe -PassThru -WindowStyle Hidden
+        $spawnTime = [datetime]::Now.AddSeconds(-1)
+        # Run from an empty directory, as the installed app does. run_server.py puts "src" on
+        # sys.path, so from the repo root the exe would import the checkout's src/ and read the
+        # checkout's data/, and pass even when the frozen data is missing.
+        $smokeCwd = Join-Path ([System.IO.Path]::GetTempPath()) "overte-smoke-$PID"
+        New-Item -ItemType Directory -Force -Path $smokeCwd | Out-Null
+        $proc = Start-Process $sidecarExe -PassThru -WindowStyle Hidden -WorkingDirectory $smokeCwd
         try {
             $healthy = $false
             for ($i = 0; $i -lt 30 -and -not $healthy; $i++) {
@@ -406,8 +412,21 @@ if (-not $SkipSidecar -and -not $SkipNsis) {
             }
             Write-Ok "$SmokeRoute -> $propCount props, no catalogue errors"
         } finally {
+            # A PyInstaller one-file exe is a bootloader parent plus the real server as its child,
+            # so stopping only $proc can leave the server holding the port. Kill the tree, then
+            # sweep anything of that name this run started.
+            if ($env:OS -eq 'Windows_NT') { taskkill /PID $proc.Id /T /F *> $null }
             Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+            # Names compared without .exe (pwsh on Linux, used to test this, keeps it).
+            $sweepName = $BackendExeName -replace '\.exe$', ''
+            Get-Process -ErrorAction SilentlyContinue |
+                Where-Object { ($_.ProcessName -replace '\.exe$', '') -eq $sweepName -and $_.StartTime -ge $spawnTime } |
+                Stop-Process -Force -ErrorAction SilentlyContinue
             Remove-Item Env:MCP_PORT -ErrorAction SilentlyContinue
+            Start-Sleep -Seconds 1
+            Remove-Item $smokeCwd -Recurse -Force -ErrorAction SilentlyContinue
+            if (Test-PortAnswers $Port) { Write-Warn "Port $Port still answers after the smoke test; check for a leftover $BackendExeName" }
+            else { Write-Ok 'Sidecar stopped' }
         }
     } else {
         Write-Warn "[DRY RUN] Would: start dist\$BackendExeName on port $Port, wait for /health, check $SmokeRoute has props"

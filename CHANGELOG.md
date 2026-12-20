@@ -6,6 +6,17 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+### Added
+- `just release` / `release-dry` / `release-build` (`scripts/release.ps1`): mcpb bundle,
+  Tauri NSIS installer and GitHub release in one run, with a sidecar smoke gate. Points
+  `server.json` at the new bundle before the tag, because the tag publishes it to the MCP
+  registry. Uploads `overte-mcp.mcpb` and `install.ps1` too, for the README one-liner.
+
+### Fixed
+- The PyInstaller sidecar (and so the NSIS app) served an empty prop catalogue and had no
+  packaged bridge script: `overte-mcp-backend.spec` now ships `data/props`, `data/scripts`
+  and the bridge as `overte_mcp/_data`, like the wheel.
+
 ## [0.4.0] - 2026-12-20 - World map, entity controller, prop catalogue, docs refresh
 
 ### Added
