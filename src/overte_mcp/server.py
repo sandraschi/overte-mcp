@@ -31,6 +31,7 @@ from .tools.entities import (
     spawn_fixture_impl,
     update_entity_impl,
 )
+from .tools.props import list_props_impl, spawn_prop_impl
 from .tools.scripting import inject_script_impl
 from .tools.world import (
     create_content_backup_impl,
@@ -683,6 +684,80 @@ def _wrap(result: dict, ok: str, fail: str, **data: Any) -> dict:
         "message": result.get("message") or (ok if success else fail),
         "data": {k: result.get(v) for k, v in data.items()} if success else None,
     }
+
+
+@mcp.tool(annotations=_READ_ONLY)
+async def overte_props_list(
+    category: Annotated[
+        str | None, Field(description="Only props of this category. Omit for all.")
+    ] = None,
+) -> dict:
+    """List the ready-made props (furniture, lamps, trees, ...) that overte_prop_spawn can drop
+    into the world. The catalogue lives in data/props/catalogue.json; entries that failed
+    validation are reported in data.errors while the valid ones are still listed.
+
+    ## Return Format
+    {"success": bool, "message": str, "data": {"props": [{"id", "name", "category",
+    "description", "parts": int}], "errors": [...]}}
+
+    ## Examples
+    overte_props_list()
+    overte_props_list(category="furniture")
+    """
+    result = await list_props_impl(category)
+    return _wrap(result, "Listed props.", "Failed to list props.", props="props", errors="errors")
+
+
+@mcp.tool(annotations=_MUTATING)
+async def overte_prop_spawn(
+    prop: Annotated[str, Field(description="Prop id from overte_props_list.")],
+    position: Annotated[
+        list[float] | None,
+        Field(
+            description="Base X, Y, Z (the floor point under the prop). Omit to place it in front of the local user (Interface bridge only; agent mode needs a position)."
+        ),
+    ] = None,
+    yaw: Annotated[float, Field(description="Rotation about the vertical axis, degrees.")] = 0.0,
+    name: Annotated[
+        str | None, Field(description="Entity name (defaults to the prop's name).")
+    ] = None,
+    color: Annotated[
+        list[float] | None,
+        Field(description="Tint as 0.0-1.0 RGB; only applied to recolorable props."),
+    ] = None,
+    permanent: Annotated[
+        bool,
+        Field(
+            description="True keeps the prop. False gives its entities a 1-hour lifetime so they clean themselves up."
+        ),
+    ] = True,
+) -> dict:
+    """Spawn a catalogue prop (possibly several parts) into the live world. The props
+    catalogue lives in data/props/catalogue.json; list ids with overte_props_list. With
+    permanent=False the entities get a 1-hour lifetime. If a part fails, parts already
+    spawned are removed and the error names the failed part. Live-only (bridge required).
+
+    ## Return Format
+    {"success": bool, "message": str, "data": {"source": str, "entity_ids": [...], "position": {...}}}
+
+    ## Examples
+    overte_prop_spawn(prop="park_bench")
+    overte_prop_spawn(prop="park_bench", position=[2000, 1995, 2015], yaw=90)
+    overte_prop_spawn(prop="lamp_post", permanent=False)
+    """
+    body: dict[str, Any] = {"prop": prop, "yaw": yaw, "permanent": permanent}
+    for key, value in (("position", position), ("name", name), ("color", color)):
+        if value is not None:
+            body[key] = value
+    result = await spawn_prop_impl(body)
+    return _wrap(
+        result,
+        "Prop spawned.",
+        "Failed to spawn prop.",
+        source="source",
+        entity_ids="entity_ids",
+        position="position",
+    )
 
 
 @mcp.tool(annotations=_MUTATING)

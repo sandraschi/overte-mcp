@@ -622,6 +622,97 @@
       }
     },
     {
+      "name": "overte_prop_spawn",
+      "description": "Spawn a catalogue prop (possibly several parts) into the live world. The props catalogue lives in data/props/catalogue.json; list ids with overte_props_list. With permanent=False the entities get a 1-hour lifetime. If a part fails, parts already spawned are removed and the error names the failed part. Live-only (bridge required).",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "prop": {
+            "description": "Prop id from overte_props_list.",
+            "type": "string"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Base X, Y, Z (the floor point under the prop). Omit to place it in front of the local user (Interface bridge only; agent mode needs a position)."
+          },
+          "yaw": {
+            "default": 0.0,
+            "description": "Rotation about the vertical axis, degrees.",
+            "type": "number"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Entity name (defaults to the prop's name)."
+          },
+          "color": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Tint as 0.0-1.0 RGB; only applied to recolorable props."
+          },
+          "permanent": {
+            "default": true,
+            "description": "True keeps the prop. False gives its entities a 1-hour lifetime so they clean themselves up.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "prop"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "overte_props_list",
+      "description": "List the ready-made props (furniture, lamps, trees, ...) that overte_prop_spawn can drop into the world. The catalogue lives in data/props/catalogue.json; entries that failed validation are reported in data.errors while the valid ones are still listed.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Only props of this category. Omit for all."
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
       "name": "overte_sampling_assist",
       "description": "Get multi-step Overte operation guidance via MCP sampling (FastMCP 3.1+).",
       "inputSchema": {
