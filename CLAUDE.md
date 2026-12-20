@@ -12,7 +12,7 @@ Overte VR domain-admin MCP (FastMCP stdio + FastAPI REST + Vite dashboard).
 ## Standards
 - Fleet hub: `D:\Dev\repos\mcp-central-docs\`
 - Ports: backend 11110, frontend 11111 (`mcp-central-docs/operations/WEBAPP_PORTS.md`, forbidden: 3000/5000/5173/8000/8080)
-- Python: `uv run python`, never naked python. Lint: `uv run ruff check src/`, format: `uv run ruff format src/`
+- Python: `uv run python`, never naked python. Lint: `just lint` (pyright + ruff + biome, as CI), format: `just fmt`, all gates: `just gates-green`
 - No hardcoded `C:\Users\sandr\...` / `D:\Dev\repos\...` in runtime code (BUG-079)
 - Dialogic tool returns `{success, message, data}`; annotations READ_ONLY/MUTATING/DESTRUCTIVE
 
