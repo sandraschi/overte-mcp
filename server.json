@@ -10,8 +10,8 @@
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/sandraschi/overte-mcp/releases/download/v0.2.1/overte-mcp-v0.2.1.mcpb",
-      "fileSha256": "cfac27bf68dfd0795b838b149060ea8aec5971c1cafc17d7e5798278d1430c87",
+      "identifier": "https://github.com/sandraschi/overte-mcp/releases/download/v0.4.0/overte-mcp-v0.4.0.mcpb",
+      "fileSha256": "d3881c20f00dfc12cf875d4f07560f4d0c6441009a0b253d84396350df70e097",
       "transport": {
         "type": "stdio"
       }
