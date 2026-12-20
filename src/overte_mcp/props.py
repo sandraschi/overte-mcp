@@ -1,0 +1,104 @@
+"""Prop catalogue: multi-part ready-made objects, loaded and validated from JSON."""
+
+import json
+import logging
+from pathlib import Path
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+logger = logging.getLogger(__name__)
+
+_DATA_DIR = Path(__file__).resolve().parent.parent.parent / "data"
+CATALOGUE_PATH = _DATA_DIR / "props" / "catalogue.json"
+_SCRIPTS_DIR = _DATA_DIR / "scripts"
+
+PART_TYPES: frozenset[str] = frozenset(
+    {"Box", "Sphere", "Shape", "Light", "Text", "Web", "ParticleEffect", "Zone", "Model", "Image"}
+)
+
+
+class PropPart(BaseModel):
+    type: str
+    offset: list[float] = Field(default_factory=lambda: [0.0, 0.0, 0.0])
+    dimensions: list[float]
+    yaw: float = 0.0
+    color: list[float] | None = None
+    properties: dict[str, Any] = Field(default_factory=dict)
+    script: str | None = None
+    server_script: str | None = None
+
+    @field_validator("type")
+    @classmethod
+    def _check_type(cls, v: str) -> str:
+        if v not in PART_TYPES:
+            raise ValueError(f"unknown part type {v!r}")
+        return v
+
+    @field_validator("offset", "dimensions", "color")
+    @classmethod
+    def _check_vec3(cls, v: list[float] | None) -> list[float] | None:
+        if v is not None and len(v) != 3:
+            raise ValueError(f"vector must have 3 numbers, got {len(v)}")
+        return v
+
+    @model_validator(mode="after")
+    def _check_color_range(self) -> "PropPart":
+        if self.color is not None and not all(0.0 <= c <= 1.0 for c in self.color):
+            raise ValueError("color values must lie in [0, 1]")
+        return self
+
+
+class Prop(BaseModel):
+    id: str = Field(pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$")
+    name: str
+    category: Literal[
+        "furniture", "lighting", "signage", "nature", "fx", "navigation", "showcase", "utility"
+    ]
+    description: str
+    parts: list[PropPart] = Field(min_length=1)
+    recolorable: bool = True
+
+
+def load_catalogue(
+    path: Path | None = None, scripts_dir: Path | None = None
+) -> tuple[list[Prop], list[str]]:
+    """Load the catalogue. Returns (valid_props, errors); one bad prop never hides the others."""
+    path = path or CATALOGUE_PATH
+    scripts_dir = scripts_dir or _SCRIPTS_DIR
+    try:
+        raw = json.loads(path.read_text())
+        entries = raw["props"]
+        if not isinstance(entries, list):
+            raise TypeError("'props' must be a list")
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        return [], [f"catalogue: cannot read {path}: {e}"]
+
+    props: list[Prop] = []
+    errors: list[str] = []
+    seen: set[str] = set()
+    for i, entry in enumerate(entries):
+        raw_id = entry.get("id") if isinstance(entry, dict) else None
+        label = raw_id if isinstance(raw_id, str) and raw_id else f"#{i}"
+        try:
+            prop = Prop.model_validate(entry)
+        except ValueError as e:
+            errors.append(f"{label}: {str(e).replace(chr(10), ' ')}")
+            continue
+        if prop.id in seen:
+            errors.append(f"{prop.id}: duplicate id")
+            continue
+        missing = [
+            s
+            for part in prop.parts
+            for s in (part.script, part.server_script)
+            if s and not (scripts_dir / s).is_file()
+        ]
+        if missing:
+            errors.append(f"{prop.id}: unknown script {missing[0]!r}")
+            continue
+        seen.add(prop.id)
+        props.append(prop)
+    for err in errors:
+        logger.warning("prop catalogue: %s", err)
+    return props, errors
