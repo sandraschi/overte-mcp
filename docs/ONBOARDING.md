@@ -116,6 +116,11 @@ Official references: [Bring Visitors to Your Domain](https://docs.overte.org/en/
 - **`position_required`** - the headless bridge has no avatar; pass a position.
 
 ## Next
+- The dashboard's first-run checklist (top of the Dashboard page) tracks the steps above:
+  domain reachable, bridge installed, bridge connected, first entity. Its first step links to
+  Help, "Get Overte".
+- Open the **World Map** (`/map`) to see the domain from above, nudge entities and drop
+  catalogue props. See the "Building a world in 5 minutes" section of the README.
 - [Configuration](CONFIGURATION.md) for env vars and ports
 - [Tool Reference](TOOLS.md) for what each tool actually does
 - [Troubleshooting](TROUBLESHOOTING.md) for anything not covered above

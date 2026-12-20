@@ -71,7 +71,12 @@ async def test_entity_spawn_errors_without_backend():
 async def test_entity_spawn_forwards_all_fields():
     """parent_id/color/light fields used to be dropped on the way to the backend."""
     input_data = EntitySpawnInput(
-        name="Lamp", type="Light", position=[1, 2, 3], color=[1, 0.5, 0], intensity=2.0, parent_id="p-1"
+        name="Lamp",
+        type="Light",
+        position=[1, 2, 3],
+        color=[1, 0.5, 0],
+        intensity=2.0,
+        parent_id="p-1",
     )
     ok = httpx.Response(200, json={"status": "success", "source": "live", "entity_id": "e-1"})
     with patch("httpx.AsyncClient.post", new_callable=AsyncMock) as mock_post:
@@ -90,9 +95,104 @@ async def test_script_inject_errors_without_bridge():
     input_data = ScriptInjectInput(
         entity_id="test-uuid", script_url="http://scripts/spin.js", script_data={"speed": 5.0}
     )
-    resp = httpx.Response(503, json={"detail": "bridge_not_connected: no Overte bridge is connected."})
+    resp = httpx.Response(
+        503, json={"detail": "bridge_not_connected: no Overte bridge is connected."}
+    )
     with patch("httpx.AsyncClient.post", new_callable=AsyncMock) as mock_post:
         mock_post.return_value = resp
         result = await inject_script_impl(input_data)
     assert result["status"] == "error"
     assert "bridge_not_connected" in result["message"]
+
+
+@pytest.mark.asyncio
+async def test_prop_spawn_forwards_all_fields():
+    from overte_mcp.tools.props import spawn_prop_impl
+
+    body = {
+        "prop": "bench",
+        "position": [1.0, 2.0, 3.0],
+        "yaw": 90.0,
+        "name": "Bench",
+        "color": [0.2, 0.4, 0.6],
+        "permanent": False,
+    }
+    ok = httpx.Response(200, json={"status": "success", "entity_ids": ["a"]})
+    with patch("httpx.AsyncClient.request", new_callable=AsyncMock) as mock_req:
+        mock_req.return_value = ok
+        result = await spawn_prop_impl(body)
+    assert result["entity_ids"] == ["a"]
+    args = mock_req.call_args
+    assert args.args[0] == "POST"
+    assert args.args[1].endswith("/api/overte/props/spawn")
+    assert args.kwargs["json"] == body
+
+
+@pytest.mark.asyncio
+async def test_props_list_filters_by_category_and_compacts():
+    from overte_mcp.tools.props import list_props_impl
+
+    payload = {
+        "status": "success",
+        "props": [
+            {
+                "id": "a",
+                "name": "A",
+                "category": "furniture",
+                "description": "d",
+                "parts": [{}, {}],
+            },
+            {
+                "id": "b",
+                "name": "B",
+                "category": "nature",
+                "description": "e",
+                "parts": [{}],
+                "recolorable": False,
+            },
+        ],
+        "errors": ["bad"],
+        "categories": ["furniture", "nature"],
+    }
+    with patch("httpx.AsyncClient.request", new_callable=AsyncMock) as mock_req:
+        mock_req.return_value = httpx.Response(200, json=payload)
+        result = await list_props_impl("nature")
+    assert result["props"] == [
+        {
+            "id": "b",
+            "name": "B",
+            "category": "nature",
+            "description": "e",
+            "parts": 1,
+            "recolorable": False,
+        }
+    ]
+    assert result["errors"] == ["bad"]
+    assert result["categories"] == ["furniture", "nature"]
+
+
+@pytest.mark.asyncio
+async def test_props_list_backend_error_passthrough():
+    from overte_mcp.tools.props import list_props_impl
+
+    with patch("httpx.AsyncClient.request", new_callable=AsyncMock) as mock_req:
+        mock_req.return_value = httpx.Response(503, json={"detail": "bridge_not_connected"})
+        result = await list_props_impl()
+    assert result["status"] == "error"
+
+
+def test_props_tools_registered():
+    import asyncio
+
+    from fastapi.testclient import TestClient
+
+    from overte_mcp.http_server import app
+    from overte_mcp.server import mcp
+
+    names = {t.name for t in asyncio.run(mcp.list_tools())}
+    assert {"overte_props_list", "overte_prop_spawn"} <= names
+    with TestClient(app) as c:
+        listed = {t["name"] for t in c.get("/api/tools").json()["tools"]}
+        caps = set(c.get("/api/capabilities").json()["tools"])
+    assert {"overte_props_list", "overte_prop_spawn"} <= listed
+    assert {"overte_props_list", "overte_prop_spawn"} <= caps

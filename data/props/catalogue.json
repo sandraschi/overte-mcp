@@ -1,0 +1,1671 @@
+{
+ "version": 1,
+ "props": [
+  {
+   "id": "round-table",
+   "name": "Round table",
+   "category": "furniture",
+   "description": "Round table: a cylinder top on a thinner cylinder leg. 1.2 m wide, 0.75 m high.",
+   "parts": [
+    {
+     "type": "Shape",
+     "offset": [
+      0,
+      0.36,
+      0
+     ],
+     "dimensions": [
+      0.12,
+      0.72,
+      0.12
+     ],
+     "color": [
+      0.25,
+      0.25,
+      0.28
+     ],
+     "properties": {
+      "shape": "Cylinder"
+     }
+    },
+    {
+     "type": "Shape",
+     "offset": [
+      0,
+      0.735,
+      0
+     ],
+     "dimensions": [
+      1.2,
+      0.03,
+      1.2
+     ],
+     "color": [
+      0.55,
+      0.38,
+      0.22
+     ],
+     "properties": {
+      "shape": "Cylinder"
+     }
+    }
+   ],
+   "recolorable": true
+  },
+  {
+   "id": "bench",
+   "name": "Bench",
+   "category": "furniture",
+   "description": "Park-style bench with two legs and a seat, 1.6 m long, seat height 0.45 m.",
+   "parts": [
+    {
+     "type": "Box",
+     "offset": [
+      -0.65,
+      0.2,
+      0
+     ],
+     "dimensions": [
+      0.08,
+      0.4,
+      0.4
+     ],
+     "color": [
+      0.25,
+      0.25,
+      0.28
+     ]
+    },
+    {
+     "type": "Box",
+     "offset": [
+      0.65,
+      0.2,
+      0
+     ],
+     "dimensions": [
+      0.08,
+      0.4,
+      0.4
+     ],
+     "color": [
+      0.25,
+      0.25,
+      0.28
+     ]
+    },
+    {
+     "type": "Box",
+     "offset": [
+      0,
+      0.42,
+      0
+     ],
+     "dimensions": [
+      1.6,
+      0.06,
+      0.4
+     ],
+     "color": [
+      0.55,
+      0.38,
+      0.22
+     ]
+    }
+   ],
+   "recolorable": true
+  },
+  {
+   "id": "stool",
+   "name": "Stool",
+   "category": "furniture",
+   "description": "Small round stool, 0.45 m high.",
+   "parts": [
+    {
+     "type": "Shape",
+     "offset": [
+      0,
+      0.2,
+      0
+     ],
+     "dimensions": [
+      0.08,
+      0.4,
+      0.08
+     ],
+     "color": [
+      0.25,
+      0.25,
+      0.28
+     ],
+     "properties": {
+      "shape": "Cylinder"
+     }
+    },
+    {
+     "type": "Shape",
+     "offset": [
+      0,
+      0.425,
+      0
+     ],
+     "dimensions": [
+      0.35,
+      0.05,
+      0.35
+     ],
+     "color": [
+      0.55,
+      0.38,
+      0.22
+     ],
+     "properties": {
+      "shape": "Cylinder"
+     }
+    }
+   ],
+   "recolorable": true
+  },
+  {
+   "id": "bookshelf",
+   "name": "Bookshelf",
+   "category": "furniture",
+   "description": "Open bookshelf, 1 m wide and 2 m tall, made of two sides and five boards (base, three shelves, top). Empty.",
+   "parts": [
+    {
+     "type": "Box",
+     "offset": [
+      -0.5,
+      1.0,
+      0
+     ],
+     "dimensions": [
+      0.04,
+      2.0,
+      0.3
+     ],
+     "color": [
+      0.55,
+      0.38,
+      0.22
+     ]
+    },
+    {
+     "type": "Box",
+     "offset": [
+      0.5,
+      1.0,
+      0
+     ],
+     "dimensions": [
+      0.04,
+      2.0,
+      0.3
+     ],
+     "color": [
+      0.55,
+      0.38,
+      0.22
+     ]
+    },
+    {
+     "type": "Box",
+     "offset": [
+      0,
+      0.02,
+      0
+     ],
+     "dimensions": [
+      1.0,
+      0.04,
+      0.3
+     ],
+     "color": [
+      0.55,
+      0.38,
+      0.22
+     ]
+    },
+    {
+     "type": "Box",
+     "offset": [
+      0,
+      0.55,
+      0
+     ],
+     "dimensions": [
+      1.0,
+      0.04,
+      0.3
+     ],
+     "color": [
+      0.55,
+      0.38,
+      0.22
+     ]
+    },
+    {
+     "type": "Box",
+     "offset": [
+      0,
+      1.1,
+      0
+     ],
+     "dimensions": [
+      1.0,
+      0.04,
+      0.3
+     ],
+     "color": [
+      0.55,
+      0.38,
+      0.22
+     ]
+    },
+    {
+     "type": "Box",
+     "offset": [
+      0,
+      1.65,
+      0
+     ],
+     "dimensions": [
+      1.0,
+      0.04,
+      0.3
+     ],
+     "color": [
+      0.55,
+      0.38,
+      0.22
+     ]
+    },
+    {
+     "type": "Box",
+     "offset": [
+      0,
+      1.98,
+      0
+     ],
+     "dimensions": [
+      1.0,
+      0.04,
+      0.3
+     ],
+     "color": [
+      0.55,
+      0.38,
+      0.22
+     ]
+    }
+   ],
+   "recolorable": true
+  },
+  {
+   "id": "sofa",
+   "name": "Sofa",
+   "category": "furniture",
+   "description": "Three-seat sofa, 2 m wide: seat, back and two arms.",
+   "parts": [
+    {
+     "type": "Box",
+     "offset": [
+      0,
+      0.2,
+      0
+     ],
+     "dimensions": [
+      2.0,
+      0.4,
+      0.9
+     ],
+     "color": [
+      0.3,
+      0.35,
+      0.6
+     ]
+    },
+    {
+     "type": "Box",
+     "offset": [
+      0,
+      0.65,
+      -0.35
+     ],
+     "dimensions": [
+      2.0,
+      0.5,
+      0.2
+     ],
+     "color": [
+      0.3,
+      0.35,
+      0.6
+     ]
+    },
+    {
+     "type": "Box",
+     "offset": [
+      -0.95,
+      0.5,
+      0
+     ],
+     "dimensions": [
+      0.1,
+      0.2,
+      0.9
+     ],
+     "color": [
+      0.25,
+      0.3,
+      0.55
+     ]
+    },
+    {
+     "type": "Box",
+     "offset": [
+      0.95,
+      0.5,
+      0
+     ],
+     "dimensions": [
+      0.1,
+      0.2,
+      0.9
+     ],
+     "color": [
+      0.25,
+      0.3,
+      0.55
+     ]
+    }
+   ],
+   "recolorable": true
+  },
+  {
+   "id": "floor-lamp",
+   "name": "Floor lamp",
+   "category": "lighting",
+   "description": "Floor lamp: a pole with a point light at the top (intensity 3, radius 4 m).",
+   "parts": [
+    {
+     "type": "Shape",
+     "offset": [
+      0,
+      0.8,
+      0
+     ],
+     "dimensions": [
+      0.05,
+      1.6,
+      0.05
+     ],
+     "color": [
+      0.25,
+      0.25,
+      0.28
+     ],
+     "properties": {
+      "shape": "Cylinder"
+     }
+    },
+    {
+     "type": "Sphere",
+     "offset": [
+      0,
+      1.7,
+      0
+     ],
+     "dimensions": [
+      0.25,
+      0.25,
+      0.25
+     ],
+     "color": [
+      1,
+      0.95,
+      0.7
+     ]
+    },
+    {
+     "type": "Light",
+     "offset": [
+      0,
+      1.7,
+      0
+     ],
+     "dimensions": [
+      4,
+      4,
+      4
+     ],
+     "color": [
+      1,
+      0.95,
+      0.8
+     ],
+     "properties": {
+      "intensity": 3,
+      "falloffRadius": 4
+     }
+    }
+   ],
+   "recolorable": true
+  },
+  {
+   "id": "spotlight",
+   "name": "Spotlight",
+   "category": "lighting",
+   "description": "Stand with a spot light tilted to point straight down (pitch -90 on the light part).",
+   "parts": [
+    {
+     "type": "Shape",
+     "offset": [
+      0,
+      1.0,
+      0
+     ],
+     "dimensions": [
+      0.05,
+      2.0,
+      0.05
+     ],
+     "color": [
+      0.25,
+      0.25,
+      0.28
+     ],
+     "properties": {
+      "shape": "Cylinder"
+     }
+    },
+    {
+     "type": "Box",
+     "offset": [
+      0,
+      2.05,
+      0
+     ],
+     "dimensions": [
+      0.2,
+      0.15,
+      0.2
+     ],
+     "color": [
+      0.25,
+      0.25,
+      0.28
+     ]
+    },
+    {
+     "type": "Light",
+     "offset": [
+      0,
+      2.0,
+      0
+     ],
+     "dimensions": [
+      6,
+      6,
+      6
+     ],
+     "pitch": -90,
+     "color": [
+      1,
+      1,
+      0.9
+     ],
+     "properties": {
+      "isSpot": true,
+      "intensity": 8,
+      "falloffRadius": 6,
+      "exponent": 1,
+      "cutoff": 35
+     }
+    }
+   ],
+   "recolorable": true
+  },
+  {
+   "id": "string-lights",
+   "name": "String lights",
+   "category": "lighting",
+   "description": "Two posts with a row of five small warm point lights between them, 4 m span.",
+   "parts": [
+    {
+     "type": "Shape",
+     "offset": [
+      -2,
+      1.25,
+      0
+     ],
+     "dimensions": [
+      0.06,
+      2.5,
+      0.06
+     ],
+     "color": [
+      0.25,
+      0.25,
+      0.28
+     ],
+     "properties": {
+      "shape": "Cylinder"
+     }
+    },
+    {
+     "type": "Shape",
+     "offset": [
+      2,
+      1.25,
+      0
+     ],
+     "dimensions": [
+      0.06,
+      2.5,
+      0.06
+     ],
+     "color": [
+      0.25,
+      0.25,
+      0.28
+     ],
+     "properties": {
+      "shape": "Cylinder"
+     }
+    },
+    {
+     "type": "Sphere",
+     "offset": [
+      -1.6,
+      2.35,
+      0
+     ],
+     "dimensions": [
+      0.12,
+      0.12,
+      0.12
+     ],
+     "color": [
+      1,
+      0.85,
+      0.5
+     ]
+    },
+    {
+     "type": "Light",
+     "offset": [
+      -1.6,
+      2.35,
+      0
+     ],
+     "dimensions": [
+      2,
+      2,
+      2
+     ],
+     "color": [
+      1,
+      0.85,
+      0.5
+     ],
+     "properties": {
+      "intensity": 1.5,
+      "falloffRadius": 2
+     }
+    },
+    {
+     "type": "Sphere",
+     "offset": [
+      -0.8,
+      2.35,
+      0
+     ],
+     "dimensions": [
+      0.12,
+      0.12,
+      0.12
+     ],
+     "color": [
+      1,
+      0.85,
+      0.5
+     ]
+    },
+    {
+     "type": "Light",
+     "offset": [
+      -0.8,
+      2.35,
+      0
+     ],
+     "dimensions": [
+      2,
+      2,
+      2
+     ],
+     "color": [
+      1,
+      0.85,
+      0.5
+     ],
+     "properties": {
+      "intensity": 1.5,
+      "falloffRadius": 2
+     }
+    },
+    {
+     "type": "Sphere",
+     "offset": [
+      0.0,
+      2.35,
+      0
+     ],
+     "dimensions": [
+      0.12,
+      0.12,
+      0.12
+     ],
+     "color": [
+      1,
+      0.85,
+      0.5
+     ]
+    },
+    {
+     "type": "Light",
+     "offset": [
+      0.0,
+      2.35,
+      0
+     ],
+     "dimensions": [
+      2,
+      2,
+      2
+     ],
+     "color": [
+      1,
+      0.85,
+      0.5
+     ],
+     "properties": {
+      "intensity": 1.5,
+      "falloffRadius": 2
+     }
+    },
+    {
+     "type": "Sphere",
+     "offset": [
+      0.8,
+      2.35,
+      0
+     ],
+     "dimensions": [
+      0.12,
+      0.12,
+      0.12
+     ],
+     "color": [
+      1,
+      0.85,
+      0.5
+     ]
+    },
+    {
+     "type": "Light",
+     "offset": [
+      0.8,
+      2.35,
+      0
+     ],
+     "dimensions": [
+      2,
+      2,
+      2
+     ],
+     "color": [
+      1,
+      0.85,
+      0.5
+     ],
+     "properties": {
+      "intensity": 1.5,
+      "falloffRadius": 2
+     }
+    },
+    {
+     "type": "Sphere",
+     "offset": [
+      1.6,
+      2.35,
+      0
+     ],
+     "dimensions": [
+      0.12,
+      0.12,
+      0.12
+     ],
+     "color": [
+      1,
+      0.85,
+      0.5
+     ]
+    },
+    {
+     "type": "Light",
+     "offset": [
+      1.6,
+      2.35,
+      0
+     ],
+     "dimensions": [
+      2,
+      2,
+      2
+     ],
+     "color": [
+      1,
+      0.85,
+      0.5
+     ],
+     "properties": {
+      "intensity": 1.5,
+      "falloffRadius": 2
+     }
+    }
+   ],
+   "recolorable": true
+  },
+  {
+   "id": "text-sign",
+   "name": "Text sign",
+   "category": "signage",
+   "description": "Floating text panel on a post. Default text is 'Hello'; change it through the Text entity afterwards.",
+   "parts": [
+    {
+     "type": "Shape",
+     "offset": [
+      0,
+      0.65,
+      0
+     ],
+     "dimensions": [
+      0.05,
+      1.3,
+      0.05
+     ],
+     "color": [
+      0.25,
+      0.25,
+      0.28
+     ],
+     "properties": {
+      "shape": "Cylinder"
+     }
+    },
+    {
+     "type": "Text",
+     "offset": [
+      0,
+      1.5,
+      0
+     ],
+     "dimensions": [
+      1.2,
+      0.4,
+      0.01
+     ],
+     "properties": {
+      "text": "Hello",
+      "lineHeight": 0.2,
+      "textColor": {
+       "red": 255,
+       "green": 255,
+       "blue": 255
+      },
+      "backgroundColor": {
+       "red": 26,
+       "green": 26,
+       "blue": 31
+      }
+     }
+    }
+   ],
+   "recolorable": false
+  },
+  {
+   "id": "web-screen",
+   "name": "Web screen",
+   "category": "signage",
+   "description": "Flat screen showing https://overte.org on a stand. Content is a live web page, subject to the page allowing embedding.",
+   "parts": [
+    {
+     "type": "Shape",
+     "offset": [
+      0,
+      0.5,
+      0
+     ],
+     "dimensions": [
+      0.06,
+      1.0,
+      0.06
+     ],
+     "color": [
+      0.25,
+      0.25,
+      0.28
+     ],
+     "properties": {
+      "shape": "Cylinder"
+     }
+    },
+    {
+     "type": "Web",
+     "offset": [
+      0,
+      1.5,
+      0
+     ],
+     "dimensions": [
+      1.6,
+      0.9,
+      0.01
+     ],
+     "properties": {
+      "sourceUrl": "https://overte.org",
+      "dpi": 30
+     }
+    }
+   ],
+   "recolorable": false
+  },
+  {
+   "id": "notice-board",
+   "name": "Notice board",
+   "category": "signage",
+   "description": "Wooden board on two posts with a Text entity on its face.",
+   "parts": [
+    {
+     "type": "Shape",
+     "offset": [
+      -0.7,
+      0.75,
+      0
+     ],
+     "dimensions": [
+      0.06,
+      1.5,
+      0.06
+     ],
+     "color": [
+      0.55,
+      0.38,
+      0.22
+     ],
+     "properties": {
+      "shape": "Cylinder"
+     }
+    },
+    {
+     "type": "Shape",
+     "offset": [
+      0.7,
+      0.75,
+      0
+     ],
+     "dimensions": [
+      0.06,
+      1.5,
+      0.06
+     ],
+     "color": [
+      0.55,
+      0.38,
+      0.22
+     ],
+     "properties": {
+      "shape": "Cylinder"
+     }
+    },
+    {
+     "type": "Box",
+     "offset": [
+      0,
+      1.6,
+      0
+     ],
+     "dimensions": [
+      1.6,
+      0.9,
+      0.05
+     ],
+     "color": [
+      0.55,
+      0.38,
+      0.22
+     ]
+    },
+    {
+     "type": "Text",
+     "offset": [
+      0,
+      1.6,
+      0.04
+     ],
+     "dimensions": [
+      1.4,
+      0.7,
+      0.01
+     ],
+     "properties": {
+      "text": "Notice",
+      "lineHeight": 0.15,
+      "textColor": {
+       "red": 30,
+       "green": 30,
+       "blue": 30
+      },
+      "backgroundColor": {
+       "red": 242,
+       "green": 230,
+       "blue": 191
+      }
+     }
+    }
+   ],
+   "recolorable": true
+  },
+  {
+   "id": "tree",
+   "name": "Tree",
+   "category": "nature",
+   "description": "Simple tree: cylinder trunk and a sphere crown, 3.5 m tall.",
+   "parts": [
+    {
+     "type": "Shape",
+     "offset": [
+      0,
+      0.75,
+      0
+     ],
+     "dimensions": [
+      0.3,
+      1.5,
+      0.3
+     ],
+     "color": [
+      0.4,
+      0.27,
+      0.15
+     ],
+     "properties": {
+      "shape": "Cylinder"
+     }
+    },
+    {
+     "type": "Sphere",
+     "offset": [
+      0,
+      2.5,
+      0
+     ],
+     "dimensions": [
+      2.0,
+      2.0,
+      2.0
+     ],
+     "color": [
+      0.2,
+      0.55,
+      0.25
+     ]
+    }
+   ],
+   "recolorable": true
+  },
+  {
+   "id": "bush",
+   "name": "Bush",
+   "category": "nature",
+   "description": "Low round bush, 1 m across.",
+   "parts": [
+    {
+     "type": "Sphere",
+     "offset": [
+      0,
+      0.35,
+      0
+     ],
+     "dimensions": [
+      1.0,
+      0.7,
+      1.0
+     ],
+     "color": [
+      0.15,
+      0.5,
+      0.2
+     ]
+    }
+   ],
+   "recolorable": true
+  },
+  {
+   "id": "rock",
+   "name": "Rock",
+   "category": "nature",
+   "description": "Grey boulder made from two overlapping spheres.",
+   "parts": [
+    {
+     "type": "Sphere",
+     "offset": [
+      0,
+      0.3,
+      0
+     ],
+     "dimensions": [
+      0.9,
+      0.6,
+      0.7
+     ],
+     "color": [
+      0.5,
+      0.5,
+      0.52
+     ]
+    },
+    {
+     "type": "Sphere",
+     "offset": [
+      0.35,
+      0.2,
+      0.1
+     ],
+     "dimensions": [
+      0.5,
+      0.4,
+      0.5
+     ],
+     "color": [
+      0.45,
+      0.45,
+      0.47
+     ]
+    }
+   ],
+   "recolorable": true
+  },
+  {
+   "id": "planter",
+   "name": "Planter",
+   "category": "nature",
+   "description": "Square planter box with a small bush in it.",
+   "parts": [
+    {
+     "type": "Box",
+     "offset": [
+      0,
+      0.2,
+      0
+     ],
+     "dimensions": [
+      0.8,
+      0.4,
+      0.8
+     ],
+     "color": [
+      0.6,
+      0.35,
+      0.25
+     ]
+    },
+    {
+     "type": "Sphere",
+     "offset": [
+      0,
+      0.6,
+      0
+     ],
+     "dimensions": [
+      0.6,
+      0.5,
+      0.6
+     ],
+     "color": [
+      0.2,
+      0.55,
+      0.25
+     ]
+    }
+   ],
+   "recolorable": true
+  },
+  {
+   "id": "particle-fountain",
+   "name": "Particle fountain",
+   "category": "fx",
+   "description": "Basin with an upward particle emitter (blue particles, 50 per second).",
+   "parts": [
+    {
+     "type": "Shape",
+     "offset": [
+      0,
+      0.15,
+      0
+     ],
+     "dimensions": [
+      1.2,
+      0.3,
+      1.2
+     ],
+     "color": [
+      0.5,
+      0.5,
+      0.52
+     ],
+     "properties": {
+      "shape": "Cylinder"
+     }
+    },
+    {
+     "type": "ParticleEffect",
+     "offset": [
+      0,
+      0.35,
+      0
+     ],
+     "dimensions": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.4,
+      0.6,
+      1.0
+     ],
+     "properties": {
+      "emitRate": 50,
+      "particleRadius": 0.03,
+      "lifespan": 2,
+      "emitSpeed": 2.5,
+      "speedSpread": 0.5,
+      "alpha": 0.8,
+      "isEmitting": true
+     }
+    }
+   ],
+   "recolorable": true
+  },
+  {
+   "id": "fire-pit",
+   "name": "Fire pit",
+   "category": "fx",
+   "description": "Stone ring with orange particles and a warm light. Visual only: it does not burn or damage anything.",
+   "parts": [
+    {
+     "type": "Shape",
+     "offset": [
+      0,
+      0.1,
+      0
+     ],
+     "dimensions": [
+      1.0,
+      0.2,
+      1.0
+     ],
+     "color": [
+      0.5,
+      0.5,
+      0.52
+     ],
+     "properties": {
+      "shape": "Torus"
+     }
+    },
+    {
+     "type": "ParticleEffect",
+     "offset": [
+      0,
+      0.25,
+      0
+     ],
+     "dimensions": [
+      0.6,
+      0.6,
+      0.6
+     ],
+     "color": [
+      1,
+      0.5,
+      0.1
+     ],
+     "properties": {
+      "emitRate": 40,
+      "particleRadius": 0.05,
+      "lifespan": 1,
+      "emitSpeed": 1.2,
+      "speedSpread": 0.3,
+      "alpha": 0.7,
+      "isEmitting": true
+     }
+    },
+    {
+     "type": "Light",
+     "offset": [
+      0,
+      0.6,
+      0
+     ],
+     "dimensions": [
+      5,
+      5,
+      5
+     ],
+     "color": [
+      1,
+      0.6,
+      0.2
+     ],
+     "properties": {
+      "intensity": 2.5,
+      "falloffRadius": 5
+     }
+    }
+   ],
+   "recolorable": false
+  },
+  {
+   "id": "mirror",
+   "name": "Mirror-look panel",
+   "category": "fx",
+   "description": "Thin bright panel that looks like a mirror. It is NOT reflective: Overte entities have no real-time reflection material.",
+   "parts": [
+    {
+     "type": "Box",
+     "offset": [
+      0,
+      1.0,
+      0
+     ],
+     "dimensions": [
+      1.0,
+      2.0,
+      0.03
+     ],
+     "color": [
+      0.95,
+      0.95,
+      0.97
+     ],
+     "properties": {
+      "unlit": true
+     }
+    }
+   ],
+   "recolorable": false
+  },
+  {
+   "id": "portal-arch",
+   "name": "Portal arch",
+   "category": "navigation",
+   "description": "Torus standing upright as a gateway, 2.4 m tall. Decorative: it does not teleport by itself.",
+   "parts": [
+    {
+     "type": "Shape",
+     "offset": [
+      0,
+      1.2,
+      0
+     ],
+     "dimensions": [
+      2.4,
+      0.3,
+      2.4
+     ],
+     "pitch": 90,
+     "color": [
+      0.5,
+      0.3,
+      0.9
+     ],
+     "properties": {
+      "shape": "Torus"
+     }
+    }
+   ],
+   "recolorable": true
+  },
+  {
+   "id": "spawn-pad",
+   "name": "Spawn pad",
+   "category": "navigation",
+   "description": "Flat cylinder, 1.5 m wide, named with a 'spawn' prefix to mark a landing point.",
+   "parts": [
+    {
+     "type": "Shape",
+     "offset": [
+      0,
+      0.025,
+      0
+     ],
+     "dimensions": [
+      1.5,
+      0.05,
+      1.5
+     ],
+     "color": [
+      0.2,
+      0.8,
+      0.5
+     ],
+     "properties": {
+      "shape": "Cylinder"
+     }
+    }
+   ],
+   "recolorable": true
+  },
+  {
+   "id": "waypoint-pillar",
+   "name": "Waypoint pillar",
+   "category": "navigation",
+   "description": "Tall slim pillar with a bright unlit cone cap (it does not emit light) to spot a location from afar.",
+   "parts": [
+    {
+     "type": "Shape",
+     "offset": [
+      0,
+      1.5,
+      0
+     ],
+     "dimensions": [
+      0.3,
+      3.0,
+      0.3
+     ],
+     "color": [
+      0.25,
+      0.25,
+      0.28
+     ],
+     "properties": {
+      "shape": "Cylinder"
+     }
+    },
+    {
+     "type": "Shape",
+     "offset": [
+      0,
+      3.25,
+      0
+     ],
+     "dimensions": [
+      0.5,
+      0.5,
+      0.5
+     ],
+     "color": [
+      1,
+      0.8,
+      0.1
+     ],
+     "properties": {
+      "shape": "Cone",
+      "unlit": true
+     }
+    }
+   ],
+   "recolorable": true
+  },
+  {
+   "id": "spinning-pedestal",
+   "name": "Spinning pedestal",
+   "category": "showcase",
+   "description": "Pedestal with a cube that spins slowly (about 7.5 rpm), driven by server-side angular velocity, so no script is needed.",
+   "parts": [
+    {
+     "type": "Shape",
+     "offset": [
+      0,
+      0.4,
+      0
+     ],
+     "dimensions": [
+      0.8,
+      0.8,
+      0.8
+     ],
+     "color": [
+      0.5,
+      0.5,
+      0.52
+     ],
+     "properties": {
+      "shape": "Cylinder"
+     }
+    },
+    {
+     "type": "Box",
+     "offset": [
+      0,
+      1.1,
+      0
+     ],
+     "dimensions": [
+      0.5,
+      0.5,
+      0.5
+     ],
+     "color": [
+      0.9,
+      0.3,
+      0.3
+     ],
+     "properties": {
+      "angularVelocity": {
+       "x": 0,
+       "y": 0.785,
+       "z": 0
+      },
+      "angularDamping": 0
+     }
+    }
+   ],
+   "recolorable": true
+  },
+  {
+   "id": "display-plinth",
+   "name": "Display plinth",
+   "category": "showcase",
+   "description": "Square plinth, 1 m tall, to put an object on.",
+   "parts": [
+    {
+     "type": "Box",
+     "offset": [
+      0,
+      0.5,
+      0
+     ],
+     "dimensions": [
+      0.7,
+      1.0,
+      0.7
+     ],
+     "color": [
+      0.9,
+      0.9,
+      0.92
+     ]
+    }
+   ],
+   "recolorable": true
+  },
+  {
+   "id": "floor-tile-4m",
+   "name": "Floor tile 4 m",
+   "category": "utility",
+   "description": "Flat 4 m by 4 m floor tile, 5 cm thick.",
+   "parts": [
+    {
+     "type": "Box",
+     "offset": [
+      0,
+      0.025,
+      0
+     ],
+     "dimensions": [
+      4,
+      0.05,
+      4
+     ],
+     "color": [
+      0.6,
+      0.6,
+      0.62
+     ]
+    }
+   ],
+   "recolorable": true
+  },
+  {
+   "id": "wall-panel-4m",
+   "name": "Wall panel 4 m",
+   "category": "utility",
+   "description": "Wall panel 4 m wide, 3 m tall, 10 cm thick.",
+   "parts": [
+    {
+     "type": "Box",
+     "offset": [
+      0,
+      1.5,
+      0
+     ],
+     "dimensions": [
+      4,
+      3,
+      0.1
+     ],
+     "color": [
+      0.85,
+      0.85,
+      0.8
+     ]
+    }
+   ],
+   "recolorable": true
+  },
+  {
+   "id": "ramp",
+   "name": "Ramp",
+   "category": "utility",
+   "description": "Stepped ramp 2 m wide: four steps rising 1 m over 3 m. Built from stacked boxes, so it is stairs, not a smooth slope (a tilted slab would need a part with pitch).",
+   "parts": [
+    {
+     "type": "Box",
+     "offset": [
+      0,
+      0.125,
+      -1.125
+     ],
+     "dimensions": [
+      2,
+      0.25,
+      0.75
+     ],
+     "color": [
+      0.6,
+      0.6,
+      0.62
+     ]
+    },
+    {
+     "type": "Box",
+     "offset": [
+      0,
+      0.25,
+      -0.375
+     ],
+     "dimensions": [
+      2,
+      0.5,
+      0.75
+     ],
+     "color": [
+      0.6,
+      0.6,
+      0.62
+     ]
+    },
+    {
+     "type": "Box",
+     "offset": [
+      0,
+      0.375,
+      0.375
+     ],
+     "dimensions": [
+      2,
+      0.75,
+      0.75
+     ],
+     "color": [
+      0.6,
+      0.6,
+      0.62
+     ]
+    },
+    {
+     "type": "Box",
+     "offset": [
+      0,
+      0.5,
+      1.125
+     ],
+     "dimensions": [
+      2,
+      1.0,
+      0.75
+     ],
+     "color": [
+      0.6,
+      0.6,
+      0.62
+     ]
+    }
+   ],
+   "recolorable": true
+  },
+  {
+   "id": "heartbeat-cube",
+   "name": "Heartbeat cube",
+   "category": "utility",
+   "description": "Cube with the server-heartbeat.js server script, for checking that server entity scripts run in the domain.",
+   "parts": [
+    {
+     "type": "Box",
+     "offset": [
+      0,
+      0.25,
+      0
+     ],
+     "dimensions": [
+      0.5,
+      0.5,
+      0.5
+     ],
+     "color": [
+      0.3,
+      0.9,
+      0.5
+     ],
+     "server_script": "server-heartbeat.js"
+    }
+   ],
+   "recolorable": true
+  }
+ ]
+}

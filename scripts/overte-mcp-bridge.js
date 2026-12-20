@@ -14,7 +14,7 @@
 // point at itself, so the same file works on any host/port.
 
 (function () {
-    var BRIDGE_VERSION = "2.1.0";
+    var BRIDGE_VERSION = "2.2.0";
     var WS_URL = "ws://localhost:11110/api/overte/ws";
 
     var MODE = (typeof Agent !== "undefined" && typeof MyAvatar === "undefined") ? "agent" : "interface";
@@ -214,12 +214,12 @@
                                               : Entities.findEntities(center, radius);
                     var items = [];
                     for (var i = 0; i < ids.length; i++) {
-                        var p = Entities.getEntityProperties(ids[i], ["name", "type", "position", "dimensions", "modelURL", "lifetime", "parentID"]);
+                        var p = Entities.getEntityProperties(ids[i], ["name", "type", "position", "rotation", "dimensions", "modelURL", "lifetime", "parentID"]);
                         if (wantName && String(p.name || "").toLowerCase().indexOf(wantName) < 0) {
                             continue;
                         }
                         items.push({ id: ids[i], name: p.name, type: p.type, position: p.position,
-                                     dimensions: p.dimensions, modelURL: p.modelURL, lifetime: p.lifetime,
+                                     rotation: p.rotation, dimensions: p.dimensions, modelURL: p.modelURL, lifetime: p.lifetime,
                                      parentID: p.parentID });
                     }
                     reply(reqId, sock, { status: "success", items: items });

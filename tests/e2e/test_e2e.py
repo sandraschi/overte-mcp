@@ -81,7 +81,10 @@ def test_spawn_without_bridge_is_503(api_server):
 
 def test_inject_without_bridge_is_503(api_server):
     url = f"{api_server}/api/overte/inject"
-    payload = {"entity_id": "eeb24f2a-c602-4bf1-a8e9-42b78b09c12b", "script_url": "http://goliath/scripts/spin.js"}
+    payload = {
+        "entity_id": "eeb24f2a-c602-4bf1-a8e9-42b78b09c12b",
+        "script_url": "http://goliath/scripts/spin.js",
+    }
     response = httpx.post(url, json=payload, timeout=10.0)
     assert response.status_code == 503
 

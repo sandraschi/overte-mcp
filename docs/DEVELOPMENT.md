@@ -50,6 +50,17 @@ just test-unit  # unit only
 just mcpb-pack  # validate + pack Claude Desktop bundle → dist/overte-mcp.mcpb
 ```
 
+## Webapp and smoke tests
+
+```powershell
+cd webapp; bun test            # TS unit tests (map geometry, controller keys)
+just smoke                     # = node scripts/map-smoke.mjs; node scripts/dashboard-smoke.mjs
+```
+
+The smokes are Node Playwright scripts (not Python). They drive headless Chromium against
+the built webapp with a fake backend, so they check the pages and the 503 banner behaviour,
+not a real Overte domain. `docs/superpowers/` holds the specs and plans behind them.
+
 ## Bridge protocol test (no Overte needed)
 
 ```powershell

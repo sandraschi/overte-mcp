@@ -27,14 +27,15 @@ import os
 import secrets
 import uuid
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import Any
 
 from fastapi import WebSocket
 
+from .paths import REPO_DATA_DIR
+
 logger = logging.getLogger(__name__)
 
-_TOKEN_FILE = Path(__file__).resolve().parent.parent.parent / "data" / ".bridge_token"
+_TOKEN_FILE = REPO_DATA_DIR / ".bridge_token"
 
 # Actions that only work in Interface: avatar access, and server-script status
 # (Entities.getServerScriptStatus needs EntityScriptClient, which assignment-client agents do

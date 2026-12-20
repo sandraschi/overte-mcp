@@ -50,18 +50,23 @@ works when you want to watch. See [docs/ONBOARDING.md](docs/ONBOARDING.md).
 | **Hands-in** | Entity properties (position, scale, type), JS behavior scripts, GLB/FBX/OBJ model URLs | Via MCP tool calls or the dashboard's Entities/Scripting pages |
 | **Hands-out** | Live domain-server telemetry, spawned in-world entities, animated/scripted entities | Real result or an error saying why (`bridge_not_connected`, `domain_unreachable`, ...); no simulated mode |
 
-**Tools** — 12 MCP tools (verified live against Overte 2026.04.1 unless noted):
+**Tools** — **23 MCP tools**. Per-row status says what was verified live and on which Overte version; the project is checked against 2026.10.1, the latest upstream tag on 2026-12-20 (the list is checked against the code by `tests/unit/test_docs_consistency.py`):
 
 | Tool | Status |
 |------|--------|
-| `overte_domain_status` | **Verified live** (2026-07-30): domain-server `/nodes.json` + `/settings.json` on port `40100` |
-| `overte_bridge_status` / `overte_bridge_install` | New 2026-10-31: bridge mode (agent/interface) and headless install as a persistent script. See STATUS.md for live verification state. |
-| `overte_entity_spawn` | **Verified live** — in-world entity spawning via WebSocket bridge; `permanent=True` for cross-restart persistence |
-| `overte_script_inject` | **Verified live** — in-world JS behavior injection via WebSocket bridge |
-| `overte_entity_update` / `delete` / `animate` | Live-only entity lifecycle (move/resize, delete, spin/bob/bounce) |
-| `overte_nearby_entities` / `fixture_spawn` | Live world search + gripper test fixtures (box/cup/ball/table/chair) |
-| `overte_sampling_assist` | Multi-step planning via `ctx.sample()` when host supports it |
-| `overte_shutdown` | Orderly self-termination (`confirm=True`) + `POST /api/shutdown` |
+| `overte_domain_status` | **Verified live** 2026-07-30 against 2026.04.1 (headless run on 2026.10.1 also passed): domain-server `/nodes.json` + `/settings.json` on port `40100` |
+| `overte_bridge_status` / `overte_bridge_install` | Bridge mode (agent/interface) and headless install as a persistent script. **Verified live** 2026-12-04 |
+| `overte_entity_spawn` | **Verified live**: in-world entity spawning via WebSocket bridge. `permanent=True` sets `lifetime=-1` explicitly; script-created entities already default to `lifetime=-1` in Overte 2026.04.1 and 2026.10.1 (verified live 2026-12-04), so they persist either way |
+| `overte_script_inject` | **Verified live**: in-world JS behavior injection; `server=True` attaches a server script |
+| `overte_entity_update` / `overte_entity_delete` / `overte_entity_animate` | Live-only entity lifecycle (move/resize, delete, spin/bob/bounce). Update and delete **verified live** 2026-12-04; animate is not covered by the live e2e |
+| `overte_nearby_entities` / `overte_fixture_spawn` | Live world search + gripper test fixtures (box/cup/ball/table/chair). Nearby **verified live** 2026-12-04; fixture spawn with a position has not been run live |
+| `overte_props_list` / `overte_prop_spawn` | **New in 0.4.0.** 27 ready-made props in 8 categories. Unit and bridge-harness tested only; **not live**, not verified on any Overte version (see STATUS.md) |
+| `overte_zone_spawn` / `overte_scene_import` | Skybox/sun/haze zones; whole scenes in one call. **Verified live** 2026-12-05 |
+| `overte_content_backups` / `overte_content_backup_create` / `overte_content_backup_restore` / `overte_content_backup_delete` | Domain-server content archives. **Verified live** 2026-12-05 |
+| `overte_domain_permissions` / `overte_domain_permissions_set` | Standard-rank permissions with read-back. **Verified live** 2026-12-05 |
+| `overte_script_status` | Server script run state (needs an Interface bridge). **Verified live** 2026-12-05 |
+| `overte_sampling_assist` | Multi-step planning via `ctx.sample()` when host supports it. Not verified live |
+| `overte_shutdown` | Orderly self-termination (`confirm=True`) + `POST /api/shutdown`. Not verified live |
 
 **Dashboard pages**:
 
@@ -77,7 +82,19 @@ works when you want to watch. See [docs/ONBOARDING.md](docs/ONBOARDING.md).
 | Skills | `/skills` | Skill content viewer (markdown) |
 | Logs | `/logs` | Ring-buffer log viewer with level filter |
 | Inbox | `/inbox` | Server events needing attention (search/filter/sort/paginate) |
-| Help | `/help` | Domain setup, hosting + invites, JS API reference |
+| World Map | `/map` | Top-down live view, Y slice, select and nudge entities (controller pad + keys), duplicate/delete, prop palette |
+| Models | `/models` | Model depot: upload, list, spawn |
+| Textures | `/textures` | Texture depot |
+| Backups | `/backups` | Local depot zip backups and restore (domain content backups are MCP tools) |
+| Help | `/help` | Get Overte, domain setup, hosting + invites, World Building (map, props, tools), JS API reference |
+
+## Building a world in 5 minutes
+
+1. Install Overte 2026.10.1 (domain-server and assignment-client; see Help, "Get Overte"), start both, then `./start.ps1`.
+2. On the Dashboard, follow the first-run checklist: click **Install bridge** and wait for the domain to restart until "Bridge connected" turns green.
+3. Open **World Map** (`/map`). Pick a prop in the palette, click the map to drop it. Select it and move it with the controller pad or keys (W/A/S/D or arrows, R/F up/down, Q/E rotate, Esc disarms the palette).
+
+Agents do the same with `overte_props_list` and `overte_prop_spawn`.
 
 ## Quick Install
 

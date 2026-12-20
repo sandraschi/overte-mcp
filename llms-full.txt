@@ -21,7 +21,7 @@ Companion to [llms.txt](llms.txt). Curated tool, env, run, architecture, and tro
 
 - **Purpose:** Spawn Box / Sphere / Web / Model entities in-world
 - **Input:** `name` (required), `type`, `position`, `scale`, optional `model_url`, `script_url`, `permanent`
-- `permanent: True` sets `lifetime: -1` so entity persists across domain-server restarts
+- `permanent: True` sets `lifetime: -1` explicitly. Script-created entities already default to `lifetime: -1` in Overte 2026.04.1 and 2026.10.1 (verified live 2026-12-04), so they persist either way; the flag just sets it explicitly
 - **Path:** Live FastAPI/bridge only; with no WS client the call fails with `bridge_not_connected` (never a simulated confirmation)
 - **Bridge:** Load `scripts/overte-mcp-bridge.js` in Overte Interface while backend listens on `11110`
 - **Example:** `overte_entity_spawn(name="Neko", type="Model", model_url="http://localhost:11110/models/Nekomimi-chan.glb", permanent=True)`
@@ -39,6 +39,26 @@ Companion to [llms.txt](llms.txt). Curated tool, env, run, architecture, and tro
 ### overte_nearby_entities / overte_fixture_spawn
 
 - **Purpose:** Live-world entity search (`position` optional, `radius` default 20m); preset gripper fixtures (`box`/`cup`/`ball`/`table`/`chair`, `forward_distance` default 1.5m).
+
+### overte_props_list / overte_prop_spawn
+
+- **Purpose:** List and spawn ready-made props (27 in 8 categories: furniture, lighting, signage, nature, fx, navigation, showcase, utility) from `data/props/catalogue.json`. A prop is one or more parts spawned around a base point.
+- **Input:** `overte_props_list(category=None)`; `overte_prop_spawn(prop, position, yaw=0, name=None, color=None, permanent=True)`. `permanent=False` gives every part a 1 hour lifetime. Headless bridge needs `position`.
+- **Behavior:** if a part fails, the earlier parts are deleted and the error names the part. Invalid catalogue entries are reported in `data.errors`.
+- **Status:** unit and fake-bridge tested; not yet verified live on Overte 2026.10.1.
+- **Example:** `overte_prop_spawn(prop="round-table", position=[0,0,-3], yaw=30)`
+
+### overte_zone_spawn / overte_scene_import
+
+- **Purpose:** Zone with skybox, sun, ambient light and haze; many entities in one call (parents first, ids remapped).
+
+### overte_content_backups / overte_content_backup_create / overte_content_backup_restore / overte_content_backup_delete
+
+- **Purpose:** The domain-server's own content archives. Restore is destructive and needs `confirm=True`.
+
+### overte_domain_permissions / overte_domain_permissions_set / overte_script_status
+
+- **Purpose:** Read and change standard-rank permissions (read back before success); server-script run state (Interface bridge only).
 
 ### overte_bridge_status / overte_bridge_install / overte_sampling_assist / overte_shutdown
 

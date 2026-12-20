@@ -55,14 +55,24 @@ restart. If it recurs, check `webapp/package.json` devDependencies,
 ## Entity spawns but I don't see it in Interface
 **Cause**: Spawned entities default to `Box` at `[0,0,0]` — you may be
 looking somewhere else, or the entity is small/far from your avatar's spawn
-point. Also check the entity isn't temporary and already expired (see next
+point. Also check it was not given a finite lifetime that has run out (see next
 item).
 
-## Entity disappeared after restarting the domain-server
-**Cause**: Entities are temporary by default (`lifetime` in seconds, not
-persisted). Only entities with `lifetime: -1` are written to
-`models.json.gz`.
-**Fix**: Pass `permanent=True` to `overte_entity_spawn`.
+## Entity disappeared (after an hour, or after restarting the domain-server)
+**Cause**: Script-created entities are *not* temporary by default: on Overte
+2026.04.1 and 2026.10.1 they read back `lifetime: -1` and are written to
+`models.json.gz` like any other entity (verified live 2026-12-04). An entity
+only expires if something gave it a finite `lifetime`:
+- `overte_prop_spawn` / the World Map palette with `permanent=False`: every
+  part gets `lifetime: 3600` (1 hour).
+- World Map Duplicate with the Permanent toggle off: the copy gets 3600 s.
+- An explicit `lifetime` in `extra_properties` or a raw `properties` dict.
+
+Entities created less than `persistInterval` (30 s) before the domain-server
+was killed may also be missing, because the last autosave did not include them.
+**Fix**: Spawn props with `permanent=True` (the default) and leave the World
+Map's Permanent toggle on. Read an entity's `lifetime` with
+`GET /api/overte/entity/{id}?properties=all` to check.
 
 ## VRM avatar loads but has no working joints/animation
 **Cause**: Overte does not support VRM as a Model entity format (only FBX,

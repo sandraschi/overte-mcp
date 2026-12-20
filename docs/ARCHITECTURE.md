@@ -87,7 +87,19 @@ remaining work.
 | `overte_entity_update` / `_delete` / `_animate` | MUTATING | bridge | Edit, remove, loop-animate. |
 | `overte_nearby_entities` | READ_ONLY | bridge | `Entities.findEntities` around a point. |
 | `overte_fixture_spawn` | MUTATING | bridge | Preset props. Headless: pass a position. |
+| `overte_props_list` | READ_ONLY | none | Catalogue of ready-made props (`data/props/catalogue.json`). |
+| `overte_prop_spawn` | MUTATING | bridge | Spawns every part of a catalogue prop; rolls back on a failed part. |
+| `overte_zone_spawn` | MUTATING | bridge | Zone with skybox, sun, ambient, haze. |
+| `overte_scene_import` | MUTATING | bridge | Many entities in one call, parents first. |
+| `overte_content_backups` | READ_ONLY | domain-server admin API | List the domain's content archives. |
+| `overte_content_backup_create` / `_restore` / `_delete` | MUTATING | domain-server admin API | Create, restore (confirm needed, destructive), delete an archive. |
+| `overte_domain_permissions` | READ_ONLY | domain-server admin API | Standard-rank permissions. |
+| `overte_domain_permissions_set` | MUTATING | domain-server admin API | Change permissions, read back. |
+| `overte_script_status` | READ_ONLY | Interface bridge | Server-script run state and last error. |
 | `overte_sampling_assist` | READ_ONLY | none | Multi-step guidance via `ctx.sample()`. |
+| `overte_shutdown` | MUTATING | none | Orderly self-termination (`confirm=True`). |
+
+That is all 23 tools; parameters are in [TOOLS.md](TOOLS.md).
 
 ## Honest Contract (no simulated mode)
 
@@ -178,11 +190,13 @@ Overte's entity-server has built-in persistence:
 | `maxTmpLifetime` | `3600` | Temp entities expire after 1 hour |
 | `backupDirectoryPath` | `""` | Backup dir (default = app data) |
 
-**Critical note:** pass `permanent=True` (sets `lifetime: -1`) for anything that must
-survive a domain-server restart. Without it the bridge sends no lifetime and Overte's
-default applies; the 2026-07-30 investigation found such entities were not persisted.
+**Persistence note:** script-created entities read back `lifetime: -1` on Overte
+2026.04.1 and 2026.10.1 (verified live 2026-12-04), so `overte_entity_spawn` entities
+persist whether or not `permanent=True` is passed; the flag only sets -1 explicitly. The
+2026-07-30 note that unflagged spawns were temporary was wrong. Entities expire only with
+a finite `lifetime`: props spawned with `permanent=False` get 3600 s.
 
-The current domain-server at `localhost:40100` (Overte 2026.04.1) confirms:
+The current domain-server at `localhost:40100` (verified against Overte 2026.10.1; first confirmed on 2026.04.1) shows:
 - HTTP Basic Auth enabled (default: admin/admin)
 - Node list shows the assignment-client nodes (agent, mixers, entity server) once an
   assignment-client is running; no Interface client is needed
@@ -287,6 +301,8 @@ overte-mcp/
 │   ├── models.py              # Pydantic models
 │   ├── server.py              # FastMCP 3.4+ stdio + dual transport
 │   ├── http_server.py         # FastAPI REST + WS bridge hub
+│   ├── props.py               # Prop catalogue models + loader (data/props/catalogue.json)
+│   ├── props_routes.py        # /api/overte/props, /props/spawn, /scripts/{name}/raw
 │   ├── tools/
 │   │   ├── __init__.py        # Portmanteau imports
 │   │   ├── domain.py          # Domain server admin API
@@ -326,9 +342,11 @@ See [STATUS.md](../STATUS.md) for the full list. Key architectural items:
 1. **VRM joint animation** — `getJointNames()` returns 0 for VRM entities (not a
    supported format). Convert to FBX/GLB or use the avatar pipeline instead — see
    STATUS.md's VRM joint animation section for the working conversion pipeline.
-2. **Entity persistence** — fixed; `overte_entity_spawn` now accepts `permanent=True`
-   which sets `lifetime: -1` so entities survive a domain-server restart. Default
-   spawns are still temporary unless this flag is passed.
+2. **Entity persistence** — `overte_entity_spawn` accepts `permanent=True`, which sets
+   `lifetime: -1`. Script-created entities already default to -1 on 2026.04.1 and
+   2026.10.1, so unflagged spawns persist too; whether `permanent=False` should give a
+   finite lifetime is an open decision (STATUS.md Remaining). Props with
+   `permanent=False` get 3600 s.
 3. **World Labs GLB import** — GLB/glTF is supported by Overte Model entities;
    an end-to-end in-Interface test is still pending (see STATUS.md Remaining).
 4. **This file's location** — moved from repo root to `docs/ARCHITECTURE.md`

@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { FirstRunChecklist } from "../components/FirstRunChecklist";
 import { apiUrl } from "../lib/api-base";
 
 interface DomainNode {
@@ -173,6 +174,8 @@ export function Dashboard() {
 
   return (
     <div className="space-y-8 animate-fade-in" data-testid="dashboard">
+      <FirstRunChecklist host={host} port={port} />
+
       {/* Header */}
       <div
         style={{ borderBottom: "1px solid var(--border-color)", paddingBottom: "16px" }}

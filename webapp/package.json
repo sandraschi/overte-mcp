@@ -9,6 +9,7 @@
 		"lint": "biome check src",
 		"biome:ci": "biome check src",
 		"check": "tsc --noEmit",
+		"test": "bun test src",
 		"preview": "vite preview"
 	},
 	"dependencies": {

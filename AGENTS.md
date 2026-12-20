@@ -34,7 +34,7 @@ Overte MCP server: domain-server admin + in-world entity/script ops via WebSocke
 ## Tool Patterns
 
 - Tool responses are live results or `status: "error"` with a `source` naming the failure (bridge_not_connected, domain_unreachable, backend_unreachable). There is no simulated mode since 2026-10-31.
-- Entity spawn accepts `permanent=True` for cross-restart persistence
+- Entity spawn accepts `permanent=True`, which sets `lifetime=-1` explicitly; script-created entities already default to -1 in Overte 2026.04.1 and 2026.10.1, so they persist either way
 - VRM files NOT supported as Overte Model entities — use FBX or glTF
 
 ## Repo rules

@@ -30,20 +30,25 @@ e2e-headless *ARGS:
 test-unit:
     Set-Location '{{justfile_directory()}}'; uv run pytest -q tests/unit
 
+# Node Playwright smokes: World Map page and dashboard checklist (fake backend, no Overte)
+smoke:
+    Set-Location '{{justfile_directory()}}'; node scripts/map-smoke.mjs
+    Set-Location '{{justfile_directory()}}'; node scripts/dashboard-smoke.mjs
+
 # Ruff + Biome lint
 lint:
-    Set-Location '{{justfile_directory()}}'; uv run ruff check src/
+    Set-Location '{{justfile_directory()}}'; uv run ruff check src/ tests/
     Set-Location '{{justfile_directory()}}\webapp'; bunx biome check src
 
 # Ruff format + Biome write (applies fixes)
 fmt:
-    Set-Location '{{justfile_directory()}}'; uv run ruff format src/
+    Set-Location '{{justfile_directory()}}'; uv run ruff format src/ tests/
     Set-Location '{{justfile_directory()}}\webapp'; bunx biome check --write src
 
 # All gates in one go (lint + format-check + typecheck + tests)
 gates-green:
-    Set-Location '{{justfile_directory()}}'; uv run ruff check src/
-    Set-Location '{{justfile_directory()}}'; uv run ruff format src/ --check
+    Set-Location '{{justfile_directory()}}'; uv run ruff check src/ tests/
+    Set-Location '{{justfile_directory()}}'; uv run ruff format src/ tests/ --check
     Set-Location '{{justfile_directory()}}'; uv run pyright src/
     Set-Location '{{justfile_directory()}}'; uv run pytest -q
 
@@ -66,7 +71,7 @@ cua-webapp-test:
 
 # Pre-commit hook (ruff + biome)
 precommit:
-    uv run ruff check src/
+    uv run ruff check src/ tests/
     Set-Location '{{justfile_directory()}}\webapp'; bunx biome check src
 
 # Bootstrap: install dev deps + pre-commit hook

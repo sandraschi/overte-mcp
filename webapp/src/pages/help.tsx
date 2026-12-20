@@ -1,8 +1,30 @@
 import { BookOpen, ExternalLink, Globe, HelpCircle, Info, Link2, Settings } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
+
+type HelpTab = "setup" | "build" | "api" | "links";
+
+/** Deep links: /help#get-overte, /help#world-building. */
+const HASH_TABS: Record<string, HelpTab> = {
+  "#get-overte": "setup",
+  "#world-building": "build",
+};
 
 export function HelpPage() {
-  const [activeTab, setActiveTab] = useState<"setup" | "api" | "links">("setup");
+  const { hash } = useLocation();
+  const [activeTab, setActiveTab] = useState<HelpTab>(HASH_TABS[hash] ?? "setup");
+
+  // Follow the hash on in-app navigation (the initial value covers a direct load).
+  useEffect(() => {
+    const tab = HASH_TABS[hash];
+    if (!tab) return;
+    setActiveTab(tab);
+    // Wait a frame so the tab content has rendered before scrolling to the anchor.
+    const t = window.setTimeout(() => {
+      document.getElementById(hash.slice(1))?.scrollIntoView({ block: "start" });
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, [hash]);
 
   return (
     <div className="space-y-8 animate-fade-in">
@@ -44,6 +66,23 @@ export function HelpPage() {
           Domain Setup
         </button>
         <button
+          onClick={() => setActiveTab("build")}
+          style={{
+            background: "none",
+            border: "none",
+            outline: "none",
+            color: activeTab === "build" ? "var(--accent-amber)" : "var(--text-secondary)",
+            borderBottom:
+              activeTab === "build" ? "2px solid var(--accent-amber)" : "2px solid transparent",
+            paddingBottom: "8px",
+            fontSize: "14px",
+            cursor: "pointer",
+          }}
+          className="font-bold tracking-wider uppercase transition-all"
+        >
+          World Building
+        </button>
+        <button
           onClick={() => setActiveTab("api")}
           style={{
             background: "none",
@@ -83,6 +122,51 @@ export function HelpPage() {
       <div className="mt-6 text-sm text-slate-300 leading-relaxed">
         {activeTab === "setup" && (
           <div className="space-y-6">
+            <div id="get-overte" className="glass-panel space-y-4">
+              <div className="flex items-center gap-2 border-b border-white/[0.05] pb-2">
+                <Globe className="w-4 h-4 text-sky-400" />
+                <h4 className="font-bold uppercase tracking-wider text-white">Get Overte</h4>
+              </div>
+              <p>
+                overte-mcp does not bundle Overte. Install it first. This project is verified
+                against <strong>Overte 2026.10.1</strong>, the latest upstream release when this
+                page was written (2026-12-20).
+              </p>
+              <ol className="list-decimal pl-5 space-y-2">
+                <li>
+                  Download the server components from{" "}
+                  <a
+                    href="https://overte.org/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-amber-500 underline"
+                  >
+                    overte.org
+                  </a>{" "}
+                  or the{" "}
+                  <a
+                    href="https://github.com/overte-org/overte/releases"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-amber-500 underline"
+                  >
+                    GitHub releases page
+                  </a>
+                  . You need <code>domain-server</code> and <code>assignment-client</code>. The
+                  Interface client is optional; it is only for walking around the world.
+                </li>
+                <li>
+                  Start <code>domain-server</code>, then <code>assignment-client -n 9</code>. The
+                  admin panel answers at <code>http://localhost:40100</code>.
+                </li>
+                <li>
+                  Back on the Dashboard, the first-run checklist turns green as the domain answers.
+                  Click <strong>Install bridge</strong>, wait for the domain to restart, and the
+                  bridge connects without a GUI.
+                </li>
+              </ol>
+            </div>
+
             <div className="glass-panel space-y-4">
               <div className="flex items-center gap-2 border-b border-white/[0.05] pb-2">
                 <Settings className="w-4 h-4 text-amber-500" />
@@ -230,6 +314,178 @@ export function HelpPage() {
               <p>
                 A migration plan to host Overte domains inside a lightweight container manager (like
                 Podman) is in progress and will be detailed in future releases.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {activeTab === "build" && (
+          <div className="space-y-6">
+            <div id="world-building" className="glass-panel space-y-4">
+              <div className="flex items-center gap-2 border-b border-white/[0.05] pb-2">
+                <BookOpen className="w-4 h-4 text-amber-500" />
+                <h4 className="font-bold uppercase tracking-wider text-white">
+                  World Map and controller
+                </h4>
+              </div>
+              <p>
+                The <strong>World Map</strong> page (<code>/map</code>) draws the live domain from
+                above. It reads <code>/api/overte/nearby</code> every 3 seconds (Pause stops the
+                polling). The Y slice hides entities outside a height band. Zones are drawn as
+                outlines under everything else. Fit frames the solid entities and ignores zones,
+                unless there are only zones, then it frames those. If the bridge goes away, the last
+                drawing stays greyed out with the reason in a banner; it is never shown as an empty
+                domain.
+              </p>
+              <p>
+                Click an entity to select it. The controller panel moves it by the chosen step
+                (0.05, 0.1, 0.5, 1 or 5 m). Duplicate copies it, Delete asks for confirmation. Keys
+                work whenever an entity is selected and focus is not in a text field.
+              </p>
+              <table className="w-full text-left">
+                <thead>
+                  <tr className="text-white">
+                    <th className="pb-2 pr-4">Key</th>
+                    <th className="pb-2">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td className="pr-4">
+                      <code>W</code> / <code>S</code> or <code>Up</code> / <code>Down</code>
+                    </td>
+                    <td>Forward (-Z) / back (+Z)</td>
+                  </tr>
+                  <tr>
+                    <td className="pr-4">
+                      <code>A</code> / <code>D</code> or <code>Left</code> / <code>Right</code>
+                    </td>
+                    <td>Left (-X) / right (+X)</td>
+                  </tr>
+                  <tr>
+                    <td className="pr-4">
+                      <code>R</code> / <code>F</code>
+                    </td>
+                    <td>Up / down (Y)</td>
+                  </tr>
+                  <tr>
+                    <td className="pr-4">
+                      <code>Q</code> / <code>E</code>
+                    </td>
+                    <td>Rotate 15 degrees left / right about the vertical axis</td>
+                  </tr>
+                  <tr>
+                    <td className="pr-4">
+                      <code>Esc</code>
+                    </td>
+                    <td>Disarm a prop from the palette</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div className="glass-panel space-y-4">
+              <div className="flex items-center gap-2 border-b border-white/[0.05] pb-2">
+                <BookOpen className="w-4 h-4 text-emerald-400" />
+                <h4 className="font-bold uppercase tracking-wider text-white">Prop catalogue</h4>
+              </div>
+              <p>
+                The palette on the map page lists ready-made props. Arm one, then click the map to
+                drop it there. Drops are permanent by default; untick Permanent and they get a
+                one-hour lifetime. The same catalogue is available to agents as{" "}
+                <code className="text-sky-400">overte_props_list</code> and{" "}
+                <code className="text-sky-400">overte_prop_spawn</code>.
+              </p>
+              <ul className="list-disc pl-5 space-y-1">
+                <li>
+                  <strong>furniture</strong>: round-table, bench, stool, bookshelf, sofa
+                </li>
+                <li>
+                  <strong>lighting</strong>: floor-lamp, spotlight, string-lights
+                </li>
+                <li>
+                  <strong>signage</strong>: text-sign, web-screen, notice-board
+                </li>
+                <li>
+                  <strong>nature</strong>: tree, bush, rock, planter
+                </li>
+                <li>
+                  <strong>fx</strong>: particle-fountain, fire-pit, mirror
+                </li>
+                <li>
+                  <strong>navigation</strong>: portal-arch, spawn-pad, waypoint-pillar
+                </li>
+                <li>
+                  <strong>showcase</strong>: spinning-pedestal, display-plinth
+                </li>
+                <li>
+                  <strong>utility</strong>: floor-tile-4m, wall-panel-4m, ramp, heartbeat-cube
+                </li>
+              </ul>
+              <p>
+                Add your own by editing <code>data/props/catalogue.json</code>. Each prop has an{" "}
+                <code>id</code> (lowercase, hyphens), <code>name</code>, <code>category</code>,{" "}
+                <code>description</code>, <code>recolorable</code> and a list of <code>parts</code>.
+                A part has a <code>type</code>, an <code>offset</code> from the drop point,{" "}
+                <code>dimensions</code>, optional <code>yaw</code>, <code>pitch</code> and{" "}
+                <code>roll</code> in degrees, <code>color</code> (0 to 1 floats), extra Overte{" "}
+                <code>properties</code>, and optionally <code>script</code> or{" "}
+                <code>server_script</code> naming a file in the script depot. Client{" "}
+                <code>script</code> URLs are served by this backend at 127.0.0.1 unless{" "}
+                <code>OVERTE_BRIDGE_PUBLIC_URL</code> is set, so visitors on other machines cannot
+                load them. Text parts take <code>backgroundColor</code> and <code>textColor</code>{" "}
+                (0 to 255) in <code>properties</code>, never <code>color</code>. Unknown fields and
+                reserved keys (position, rotation, parent and similar) are rejected. A bad prop is
+                reported with its id and the rest of the catalogue still loads.
+              </p>
+              <p className="text-slate-400">
+                Not yet verified live: some parts (ParticleEffect, Web, Light with pitch, Torus
+                orientation) have only been checked against fakes. See STATUS.md.
+              </p>
+            </div>
+
+            <div className="glass-panel space-y-4">
+              <div className="flex items-center gap-2 border-b border-white/[0.05] pb-2">
+                <BookOpen className="w-4 h-4 text-indigo-400" />
+                <h4 className="font-bold uppercase tracking-wider text-white">
+                  World-building tools (v0.3.0)
+                </h4>
+              </div>
+              <p>
+                <code className="text-sky-400">overte_zone_spawn</code> creates a Zone with a skybox
+                (panorama, cube map or flat color), sun, ambient light and haze. Example: &quot;Add
+                a sunset skybox zone, 100 m wide, at the origin.&quot;
+              </p>
+              <p>
+                <code className="text-sky-400">overte_scene_import</code> builds many entities in
+                one call, parents first, with ids remapped. It accepts an Overte export or a URL.
+                Example: &quot;Import this scene JSON at an offset of 10 m on X.&quot;
+              </p>
+              <p>
+                <code className="text-sky-400">overte_content_backups</code>,{" "}
+                <code className="text-sky-400">overte_content_backup_create</code>,{" "}
+                <code className="text-sky-400">overte_content_backup_restore</code> and{" "}
+                <code className="text-sky-400">overte_content_backup_delete</code> manage the
+                domain-server&apos;s own content archives. Restore replaces everything built since
+                and needs <code>confirm=True</code>. Example: &quot;Back up the domain before I
+                change the layout.&quot;
+              </p>
+              <p>
+                <code className="text-sky-400">overte_domain_permissions</code> and{" "}
+                <code className="text-sky-400">overte_domain_permissions_set</code> read and change
+                the anonymous, friends, localhost and logged-in ranks, and confirm by reading the
+                value back. Example: &quot;Let logged-in users rez entities.&quot;
+              </p>
+              <p>
+                <code className="text-sky-400">overte_script_status</code> reports whether an
+                entity&apos;s server script is running and its last error. It needs an Interface
+                bridge; headless it returns <code>needs_interface_bridge</code>. Example: &quot;Why
+                is the server script on that cube not running?&quot;
+              </p>
+              <p>
+                <code className="text-sky-400">overte_fixture_spawn</code> drops test fixtures (box,
+                cup, ball, table, chair) for gripper and manipulation tests. Example: &quot;Spawn a
+                cup at 0, 1, -2.&quot;
               </p>
             </div>
           </div>

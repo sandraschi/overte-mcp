@@ -31,12 +31,18 @@ returned with `source: "simulated"`).
 
 Reports whether a bridge is connected and how: `{"connected": bool, "bridge":
 {"mode": "agent" | "interface", "version", "can_rez", "has_avatar", ...},
-"script_url": str}`. No parameters.
+"script_url": str, "installed": bool | null}`. No parameters.
+
+`installed` says whether `script_url` is registered as a domain persistent script (read
+from the domain's `/content-settings.json`, the same match install and uninstall use):
+`true`/`false`, or `null` when the domain admin API cannot be read (domain down, wrong
+admin credentials, an error). A missing domain never makes this call fail. Backends older
+than 0.4.0 do not send the field; the dashboard checklist then treats it as unknown.
 
 ## `overte_bridge_install`
 
 Registers the bridge as a domain persistent script so an assignment-client runs it
-headless. Reads the domain's `/settings.json`, appends
+headless. Reads the domain's `/content-settings.json`, appends
 `{"url": <script_url>, "num_instances": 1, "pool": ""}` to
 `scripts.persistent_scripts` if missing, posts it back. Idempotent (`changed: false`
 when already present). The domain-server restarts to apply it; then poll
@@ -66,7 +72,7 @@ in-world.
 | `scale` | list[float] | `[1,1,1]` | X, Y, Z dimensions |
 | `model_url` | str \| None | `None` | GLB/FBX resource URL when `type="Model"` |
 | `script_url` | str \| None | `None` | JS behavior script to attach on spawn |
-| `permanent` | bool | `False` | If `True`, sets `lifetime=-1` so the entity survives a domain-server restart. Default spawns are temporary. |
+| `permanent` | bool | `False` | If `True`, sets `lifetime=-1` so the entity survives a domain-server restart. Script-created entities already default to `lifetime=-1` in Overte 2026.04.1 and 2026.10.1 (verified live 2026-12-04), so they persist either way; the flag just sets it explicitly. Delete what you do not want kept. (`overte_prop_spawn` defaults to `True`; with `False` its parts get a 1 hour lifetime.) |
 
 Requires a connected bridge. Headless (agent mode) has no avatar, so pass a
 position; `parent_id="MyAvatar"` only works with an Interface bridge. Without a bridge
@@ -172,6 +178,40 @@ Multi-step planning helper via `ctx.sample()` when the MCP host supports
 sampling. Read-only; returns a static plan when sampling isn't available.
 Not yet independently verification-tracked in `STATUS.md` — treat as
 best-effort.
+
+## `overte_props_list` / `overte_prop_spawn`
+
+Ready-made props from the catalogue in `data/props/catalogue.json` (27 props in 8
+categories: furniture, lighting, signage, nature, fx, navigation, showcase, utility).
+`overte_props_list(category=None)` returns each prop with its parts count and whether it
+is recolorable; catalogue entries that fail validation are listed in `data.errors` while
+the valid ones are still returned. `overte_prop_spawn` creates every part of a prop
+around one base point. Live-only; no simulated mode. The dashboard's World Map page uses
+the same routes (`GET /api/overte/props`, `POST /api/overte/props/spawn`).
+
+| Parameter (`overte_prop_spawn`) | Type | Default | Description |
+|---------------------------------|------|---------|-------------|
+| `prop` | str | required | Prop id from `overte_props_list` |
+| `position` | list[float] \| None | `None` | Base point (floor under the prop). Headless bridge: required (`position_required`) |
+| `yaw` | float | `0.0` | Rotation about the vertical axis, degrees |
+| `name` | str \| None | prop name | Entity name |
+| `color` | list[float] \| None | `None` | 0.0-1.0 RGB tint; only for recolorable props |
+| `permanent` | bool | `True` | `False` gives every part a **1 hour lifetime** (`lifetime=3600`) so test props clean themselves up |
+
+`position`, `yaw` and `color` must be finite numbers: NaN or Infinity is rejected with
+422 before anything is spawned. In the catalogue, every part dimension must be finite and
+greater than 0, and offsets and angles finite; a part that breaks this is reported in
+`errors` and its prop is not offered.
+
+The catalogue and the script depot ship inside the wheel (`overte_mcp/_data`), so a uvx
+or pip install lists and spawns props without the repo. A repo checkout uses its own
+`data/` instead. On the packaged copy the depot is read-only: creating, editing or
+deleting a script (and restoring a backup that contains scripts) returns 409.
+
+If a part fails halfway, the parts already created are deleted and the error names the
+failed part. Parts can carry pitch and roll, a script and a server script (resolved from
+the script depot). Client `script` URLs are served by this backend at 127.0.0.1 unless `OVERTE_BRIDGE_PUBLIC_URL` is set, so visitors on other machines cannot load them. Text parts take `backgroundColor`/`textColor` (0-255 dicts) in `properties`; `color` is rejected. Not yet verified live on 2026.10.1: ParticleEffect, Web and Light
+parts, and the orientation of Torus parts. See `STATUS.md`.
 
 ## `overte_zone_spawn`
 
