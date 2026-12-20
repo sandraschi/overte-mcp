@@ -63,7 +63,7 @@ class PropPart(BaseModel):
         return v
 
     @model_validator(mode="after")
-    def _check_color_range(self) -> "PropPart":
+    def _check_reserved_keys_and_color(self) -> "PropPart":
         reserved = sorted(RESERVED_PROPERTY_KEYS & self.properties.keys())
         if reserved:
             raise ValueError(f"properties may not set reserved keys {reserved}")

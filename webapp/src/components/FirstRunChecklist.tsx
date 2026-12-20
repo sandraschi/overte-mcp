@@ -143,7 +143,7 @@ export function FirstRunChecklist({ host, port }: { host: string; port: number }
           ) : (
             <>
               {steps.domain === "todo" ? "No domain server answered. " : "Checking… "}
-              <Link to="/help" className={linkCls}>
+              <Link to="/help#get-overte" className={linkCls}>
                 Help → Get Overte
               </Link>
             </>

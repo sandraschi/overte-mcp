@@ -30,6 +30,11 @@ e2e-headless *ARGS:
 test-unit:
     Set-Location '{{justfile_directory()}}'; uv run pytest -q tests/unit
 
+# Node Playwright smokes: World Map page and dashboard checklist (fake backend, no Overte)
+smoke:
+    Set-Location '{{justfile_directory()}}'; node scripts/map-smoke.mjs
+    Set-Location '{{justfile_directory()}}'; node scripts/dashboard-smoke.mjs
+
 # Ruff + Biome lint
 lint:
     Set-Location '{{justfile_directory()}}'; uv run ruff check src/

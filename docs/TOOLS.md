@@ -66,7 +66,7 @@ in-world.
 | `scale` | list[float] | `[1,1,1]` | X, Y, Z dimensions |
 | `model_url` | str \| None | `None` | GLB/FBX resource URL when `type="Model"` |
 | `script_url` | str \| None | `None` | JS behavior script to attach on spawn |
-| `permanent` | bool | `False` | If `True`, sets `lifetime=-1` so the entity survives a domain-server restart. Default spawns are temporary. |
+| `permanent` | bool | `False` | If `True`, sets `lifetime=-1` so the entity survives a domain-server restart. Default spawns are temporary. (`overte_prop_spawn` defaults to `True`; with `False` its parts get a 1 hour lifetime.) |
 
 Requires a connected bridge. Headless (agent mode) has no avatar, so pass a
 position; `parent_id="MyAvatar"` only works with an Interface bridge. Without a bridge
@@ -172,6 +172,30 @@ Multi-step planning helper via `ctx.sample()` when the MCP host supports
 sampling. Read-only; returns a static plan when sampling isn't available.
 Not yet independently verification-tracked in `STATUS.md` — treat as
 best-effort.
+
+## `overte_props_list` / `overte_prop_spawn`
+
+Ready-made props from the catalogue in `data/props/catalogue.json` (27 props in 8
+categories: furniture, lighting, signage, nature, fx, navigation, showcase, utility).
+`overte_props_list(category=None)` returns each prop with its parts count and whether it
+is recolorable; catalogue entries that fail validation are listed in `data.errors` while
+the valid ones are still returned. `overte_prop_spawn` creates every part of a prop
+around one base point. Live-only; no simulated mode. The dashboard's World Map page uses
+the same routes (`GET /api/overte/props`, `POST /api/overte/props/spawn`).
+
+| Parameter (`overte_prop_spawn`) | Type | Default | Description |
+|---------------------------------|------|---------|-------------|
+| `prop` | str | required | Prop id from `overte_props_list` |
+| `position` | list[float] \| None | `None` | Base point (floor under the prop). Headless bridge: required (`position_required`) |
+| `yaw` | float | `0.0` | Rotation about the vertical axis, degrees |
+| `name` | str \| None | prop name | Entity name |
+| `color` | list[float] \| None | `None` | 0.0-1.0 RGB tint; only for recolorable props |
+| `permanent` | bool | `True` | `False` gives every part a **1 hour lifetime** (`lifetime=3600`) so test props clean themselves up |
+
+If a part fails halfway, the parts already created are deleted and the error names the
+failed part. Parts can carry pitch and roll, a script and a server script (resolved from
+the script depot). Not yet verified live on 2026.10.1: ParticleEffect, Web and Light
+parts, and the orientation of Torus parts. See `STATUS.md`.
 
 ## `overte_zone_spawn`
 

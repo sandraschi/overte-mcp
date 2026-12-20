@@ -54,13 +54,26 @@ else placed.
 `overte_entity_delete(entity_id=...)` to permanently remove it - delete is DESTRUCTIVE and
 has no undo.
 
-## Models, textures, and backups: not MCP tools
+## Recipe: drop a ready-made prop
 
-There is no `overte_model_spawn` or `overte_backup` MCP tool. Model/texture depot management
-and backup/restore only exist via the REST API (port 11110) and the React dashboard
+`overte_props_list()` shows the catalogue (furniture, lighting, signage, nature, fx,
+navigation, showcase, utility); pass `category` to narrow it. Then
+`overte_prop_spawn(prop="round-table", position=[0,0,-3], yaw=30)`. `position` is the floor
+point under the prop and is required in headless mode. `color=[r,g,b]` (0-1) tints only
+recolorable props. Props are permanent by default; `permanent=False` gives every part a
+1 hour lifetime, which suits experiments. If a part fails, the earlier parts are deleted
+and the error names the part, so nothing half-built is left. Humans can do the same on the
+dashboard's World Map page (palette, click to drop).
+
+## Models, textures, and backups: REST and dashboard
+
+There is no `overte_model_spawn` MCP tool. Model/texture depot management and the local
+depot backup only exist via the REST API (port 11110) and the React dashboard
 (`http://localhost:11111`) - point a human user at the dashboard's Models/Textures/Backups
 pages rather than trying to do this through an MCP tool call. See `overte-admin`'s REST
-endpoint list if you need the raw routes.
+endpoint list if you need the raw routes. Backups of the live world's content are different:
+use `overte_content_backups` / `overte_content_backup_create` (restore and delete are
+destructive and need confirmation).
 
 ## Common mistakes to avoid
 - Passing `scale` on `overte_entity_spawn` for a Model entity expecting it to act like a

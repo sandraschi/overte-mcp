@@ -1556,7 +1556,7 @@
    "id": "ramp",
    "name": "Ramp",
    "category": "utility",
-   "description": "Stepped ramp 2 m wide: four steps rising 1 m over 3 m. Overte parts here only rotate about the vertical axis, so it is stairs, not a smooth slope.",
+   "description": "Stepped ramp 2 m wide: four steps rising 1 m over 3 m. Built from stacked boxes, so it is stairs, not a smooth slope (a tilted slab would need a part with pitch).",
    "parts": [
     {
      "type": "Box",

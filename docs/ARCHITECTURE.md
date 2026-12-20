@@ -87,6 +87,8 @@ remaining work.
 | `overte_entity_update` / `_delete` / `_animate` | MUTATING | bridge | Edit, remove, loop-animate. |
 | `overte_nearby_entities` | READ_ONLY | bridge | `Entities.findEntities` around a point. |
 | `overte_fixture_spawn` | MUTATING | bridge | Preset props. Headless: pass a position. |
+| `overte_props_list` | READ_ONLY | none | Catalogue of ready-made props (`data/props/catalogue.json`). |
+| `overte_prop_spawn` | MUTATING | bridge | Spawns every part of a catalogue prop; rolls back on a failed part. |
 | `overte_sampling_assist` | READ_ONLY | none | Multi-step guidance via `ctx.sample()`. |
 
 ## Honest Contract (no simulated mode)
@@ -182,7 +184,7 @@ Overte's entity-server has built-in persistence:
 survive a domain-server restart. Without it the bridge sends no lifetime and Overte's
 default applies; the 2026-07-30 investigation found such entities were not persisted.
 
-The current domain-server at `localhost:40100` (Overte 2026.04.1) confirms:
+The current domain-server at `localhost:40100` (verified against Overte 2026.10.1; first confirmed on 2026.04.1) shows:
 - HTTP Basic Auth enabled (default: admin/admin)
 - Node list shows the assignment-client nodes (agent, mixers, entity server) once an
   assignment-client is running; no Interface client is needed
@@ -287,6 +289,8 @@ overte-mcp/
 │   ├── models.py              # Pydantic models
 │   ├── server.py              # FastMCP 3.4+ stdio + dual transport
 │   ├── http_server.py         # FastAPI REST + WS bridge hub
+│   ├── props.py               # Prop catalogue models + loader (data/props/catalogue.json)
+│   ├── props_routes.py        # /api/overte/props, /props/spawn, /scripts/{name}/raw
 │   ├── tools/
 │   │   ├── __init__.py        # Portmanteau imports
 │   │   ├── domain.py          # Domain server admin API

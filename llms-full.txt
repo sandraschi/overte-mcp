@@ -40,6 +40,26 @@ Companion to [llms.txt](llms.txt). Curated tool, env, run, architecture, and tro
 
 - **Purpose:** Live-world entity search (`position` optional, `radius` default 20m); preset gripper fixtures (`box`/`cup`/`ball`/`table`/`chair`, `forward_distance` default 1.5m).
 
+### overte_props_list / overte_prop_spawn
+
+- **Purpose:** List and spawn ready-made props (27 in 8 categories: furniture, lighting, signage, nature, fx, navigation, showcase, utility) from `data/props/catalogue.json`. A prop is one or more parts spawned around a base point.
+- **Input:** `overte_props_list(category=None)`; `overte_prop_spawn(prop, position, yaw=0, name=None, color=None, permanent=True)`. `permanent=False` gives every part a 1 hour lifetime. Headless bridge needs `position`.
+- **Behavior:** if a part fails, the earlier parts are deleted and the error names the part. Invalid catalogue entries are reported in `data.errors`.
+- **Status:** unit and fake-bridge tested; not yet verified live on Overte 2026.10.1.
+- **Example:** `overte_prop_spawn(prop="round-table", position=[0,0,-3], yaw=30)`
+
+### overte_zone_spawn / overte_scene_import
+
+- **Purpose:** Zone with skybox, sun, ambient light and haze; many entities in one call (parents first, ids remapped).
+
+### overte_content_backups / overte_content_backup_create / overte_content_backup_restore / overte_content_backup_delete
+
+- **Purpose:** The domain-server's own content archives. Restore is destructive and needs `confirm=True`.
+
+### overte_domain_permissions / overte_domain_permissions_set / overte_script_status
+
+- **Purpose:** Read and change standard-rank permissions (read back before success); server-script run state (Interface bridge only).
+
 ### overte_bridge_status / overte_bridge_install / overte_sampling_assist / overte_shutdown
 
 - **Purpose:** Bridge presence + install (idempotent persistent-script registration); sampling-assisted multi-step plans; orderly self-termination (`confirm=True`).
