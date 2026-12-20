@@ -9,6 +9,7 @@ import { EntitiesPage } from "./pages/entities";
 import { HelpPage } from "./pages/help";
 import { InboxPage } from "./pages/inbox";
 import { LogsPage } from "./pages/logs";
+import { MapPage } from "./pages/map";
 import { ModelsPage } from "./pages/models";
 import { ScriptingPage } from "./pages/scripting";
 import { SettingsPage } from "./pages/settings";
@@ -35,6 +36,7 @@ function App() {
             <Route path="/avatars" element={<AvatarsPage />} />
             <Route path="/chat" element={<ChatPage />} />
             <Route path="/entities" element={<EntitiesPage />} />
+            <Route path="/map" element={<MapPage />} />
             <Route path="/models" element={<ModelsPage />} />
             <Route path="/textures" element={<TexturesPage />} />
             <Route path="/backups" element={<BackupsPage />} />
