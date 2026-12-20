@@ -9,7 +9,7 @@ from .world import _call
 
 
 async def list_props_impl(category: str | None = None) -> dict[str, Any]:
-    """Catalogue as a compact list (id, name, category, description, part count)."""
+    """Catalogue as a compact list (id, name, category, description, part count, recolorable)."""
     result = await _call("GET", "/props")
     if result.get("status") != "success":
         return result
@@ -20,6 +20,7 @@ async def list_props_impl(category: str | None = None) -> dict[str, Any]:
             "category": p.get("category"),
             "description": p.get("description"),
             "parts": len(p.get("parts") or []),
+            "recolorable": bool(p.get("recolorable", True)),
         }
         for p in result.get("props", [])
         if category is None or p.get("category") == category

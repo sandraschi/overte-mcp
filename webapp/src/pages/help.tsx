@@ -338,7 +338,7 @@ export function HelpPage() {
               <p>
                 Click an entity to select it. The controller panel moves it by the chosen step
                 (0.05, 0.1, 0.5, 1 or 5 m). Duplicate copies it, Delete asks for confirmation. Keys
-                work while the map has focus and are ignored while you type in an input.
+                work whenever an entity is selected and focus is not in a text field.
               </p>
               <table className="w-full text-left">
                 <thead>

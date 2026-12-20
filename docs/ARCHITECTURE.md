@@ -89,7 +89,17 @@ remaining work.
 | `overte_fixture_spawn` | MUTATING | bridge | Preset props. Headless: pass a position. |
 | `overte_props_list` | READ_ONLY | none | Catalogue of ready-made props (`data/props/catalogue.json`). |
 | `overte_prop_spawn` | MUTATING | bridge | Spawns every part of a catalogue prop; rolls back on a failed part. |
+| `overte_zone_spawn` | MUTATING | bridge | Zone with skybox, sun, ambient, haze. |
+| `overte_scene_import` | MUTATING | bridge | Many entities in one call, parents first. |
+| `overte_content_backups` | READ_ONLY | domain-server admin API | List the domain's content archives. |
+| `overte_content_backup_create` / `_restore` / `_delete` | MUTATING | domain-server admin API | Create, restore (confirm needed, destructive), delete an archive. |
+| `overte_domain_permissions` | READ_ONLY | domain-server admin API | Standard-rank permissions. |
+| `overte_domain_permissions_set` | MUTATING | domain-server admin API | Change permissions, read back. |
+| `overte_script_status` | READ_ONLY | Interface bridge | Server-script run state and last error. |
 | `overte_sampling_assist` | READ_ONLY | none | Multi-step guidance via `ctx.sample()`. |
+| `overte_shutdown` | MUTATING | none | Orderly self-termination (`confirm=True`). |
+
+That is all 23 tools; parameters are in [TOOLS.md](TOOLS.md).
 
 ## Honest Contract (no simulated mode)
 

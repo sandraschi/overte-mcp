@@ -50,23 +50,23 @@ works when you want to watch. See [docs/ONBOARDING.md](docs/ONBOARDING.md).
 | **Hands-in** | Entity properties (position, scale, type), JS behavior scripts, GLB/FBX/OBJ model URLs | Via MCP tool calls or the dashboard's Entities/Scripting pages |
 | **Hands-out** | Live domain-server telemetry, spawned in-world entities, animated/scripted entities | Real result or an error saying why (`bridge_not_connected`, `domain_unreachable`, ...); no simulated mode |
 
-**Tools** — **23 MCP tools**, verified live against Overte 2026.10.1 unless noted (the list is checked against the code by `tests/unit/test_docs_consistency.py`):
+**Tools** — **23 MCP tools**. Per-row status says what was verified live and on which Overte version; the project is checked against 2026.10.1, the latest upstream tag on 2026-12-20 (the list is checked against the code by `tests/unit/test_docs_consistency.py`):
 
 | Tool | Status |
 |------|--------|
-| `overte_domain_status` | **Verified live**: domain-server `/nodes.json` + `/settings.json` on port `40100` |
+| `overte_domain_status` | **Verified live** 2026-07-30 against 2026.04.1 (headless run on 2026.10.1 also passed): domain-server `/nodes.json` + `/settings.json` on port `40100` |
 | `overte_bridge_status` / `overte_bridge_install` | Bridge mode (agent/interface) and headless install as a persistent script. **Verified live** 2026-12-04 |
 | `overte_entity_spawn` | **Verified live**: in-world entity spawning via WebSocket bridge; `permanent=True` for cross-restart persistence |
 | `overte_script_inject` | **Verified live**: in-world JS behavior injection; `server=True` attaches a server script |
-| `overte_entity_update` / `overte_entity_delete` / `overte_entity_animate` | Live-only entity lifecycle (move/resize, delete, spin/bob/bounce) |
-| `overte_nearby_entities` / `overte_fixture_spawn` | Live world search + gripper test fixtures (box/cup/ball/table/chair) |
-| `overte_props_list` / `overte_prop_spawn` | **New in 0.4.0.** 27 ready-made props in 8 categories. Unit and fake-bridge tested; **not yet verified live** (see STATUS.md) |
+| `overte_entity_update` / `overte_entity_delete` / `overte_entity_animate` | Live-only entity lifecycle (move/resize, delete, spin/bob/bounce). Update and delete **verified live** 2026-12-04; animate is not covered by the live e2e |
+| `overte_nearby_entities` / `overte_fixture_spawn` | Live world search + gripper test fixtures (box/cup/ball/table/chair). Nearby **verified live** 2026-12-04; fixture spawn with a position has not been run live |
+| `overte_props_list` / `overte_prop_spawn` | **New in 0.4.0.** 27 ready-made props in 8 categories. Unit and bridge-harness tested only; **not live**, not verified on any Overte version (see STATUS.md) |
 | `overte_zone_spawn` / `overte_scene_import` | Skybox/sun/haze zones; whole scenes in one call. **Verified live** 2026-12-05 |
 | `overte_content_backups` / `overte_content_backup_create` / `overte_content_backup_restore` / `overte_content_backup_delete` | Domain-server content archives. **Verified live** 2026-12-05 |
 | `overte_domain_permissions` / `overte_domain_permissions_set` | Standard-rank permissions with read-back. **Verified live** 2026-12-05 |
 | `overte_script_status` | Server script run state (needs an Interface bridge). **Verified live** 2026-12-05 |
-| `overte_sampling_assist` | Multi-step planning via `ctx.sample()` when host supports it |
-| `overte_shutdown` | Orderly self-termination (`confirm=True`) + `POST /api/shutdown` |
+| `overte_sampling_assist` | Multi-step planning via `ctx.sample()` when host supports it. Not verified live |
+| `overte_shutdown` | Orderly self-termination (`confirm=True`) + `POST /api/shutdown`. Not verified live |
 
 **Dashboard pages**:
 

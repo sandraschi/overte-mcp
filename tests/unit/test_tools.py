@@ -142,7 +142,14 @@ async def test_props_list_filters_by_category_and_compacts():
                 "description": "d",
                 "parts": [{}, {}],
             },
-            {"id": "b", "name": "B", "category": "nature", "description": "e", "parts": [{}]},
+            {
+                "id": "b",
+                "name": "B",
+                "category": "nature",
+                "description": "e",
+                "parts": [{}],
+                "recolorable": False,
+            },
         ],
         "errors": ["bad"],
         "categories": ["furniture", "nature"],
@@ -151,9 +158,10 @@ async def test_props_list_filters_by_category_and_compacts():
         mock_req.return_value = httpx.Response(200, json=payload)
         result = await list_props_impl("nature")
     assert result["props"] == [
-        {"id": "b", "name": "B", "category": "nature", "description": "e", "parts": 1}
+        {"id": "b", "name": "B", "category": "nature", "description": "e", "parts": 1, "recolorable": False}
     ]
     assert result["errors"] == ["bad"]
+    assert result["categories"] == ["furniture", "nature"]
 
 
 @pytest.mark.asyncio

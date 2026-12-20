@@ -698,14 +698,22 @@ async def overte_props_list(
 
     ## Return Format
     {"success": bool, "message": str, "data": {"props": [{"id", "name", "category",
-    "description", "parts": int}], "errors": [...]}}
+    "description", "parts": int, "recolorable": bool}], "categories": [...],
+    "errors": [...]}}; `color` in overte_prop_spawn only applies when recolorable is true
 
     ## Examples
     overte_props_list()
     overte_props_list(category="furniture")
     """
     result = await list_props_impl(category)
-    return _wrap(result, "Listed props.", "Failed to list props.", props="props", errors="errors")
+    return _wrap(
+        result,
+        "Listed props.",
+        "Failed to list props.",
+        props="props",
+        categories="categories",
+        errors="errors",
+    )
 
 
 @mcp.tool(annotations=_MUTATING)
