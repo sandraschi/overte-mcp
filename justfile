@@ -59,6 +59,20 @@ gates-green: typecheck
 mcpb-pack:
     powershell.exe -NoProfile -File "{{justfile_directory()}}/scripts/mcpb-pack.ps1" -OutputDir dist
 
+# -- Release ---
+# Triple-play: mcpb bundle + Tauri NSIS installer + GitHub release. Run on Windows from a clean,
+# up-to-date main. Points server.json at the new bundle (commit + push to main) before the tag.
+release:
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "{{justfile_directory()}}/scripts/release.ps1"
+
+# Preflight checks only, then print what each release phase would do (builds and uploads nothing)
+release-dry:
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "{{justfile_directory()}}/scripts/release.ps1" -DryRun
+
+# Build and smoke-test the bundle and installer without touching server.json, git or GitHub
+release-build:
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "{{justfile_directory()}}/scripts/release.ps1" -SkipUpload
+
 # -- Tauri Native ---
 build-native:
     Set-Location '{{justfile_directory()}}\native'; $env:Path = "$env:USERPROFILE\.cargo\bin;$env:Path"; powershell.exe -NoProfile -File '{{justfile_directory()}}\native\build.ps1'

@@ -1,4 +1,12 @@
-a=Analysis(['run_server.py'],pathex=['src'],datas=[('src/overte_mcp','overte_mcp')],
+# Shipped data goes where paths.py looks when there is no repo checkout (overte_mcp/_data),
+# mirroring the wheel's only-include/sources mapping in pyproject.toml. Built file by file so
+# gitignored e2e leftovers (data/scripts/_e2e-*) never reach the frozen exe.
+import glob as _glob, os as _os
+_ship=[('scripts/overte-mcp-bridge.js','overte_mcp/_data/bridge')]
+for _d in('props','scripts'):
+    for _f in sorted(_glob.glob(_os.path.join('data',_d,'*'))):
+        if _os.path.isfile(_f)and not _os.path.basename(_f).startswith('_e2e-'):_ship.append((_f,'overte_mcp/_data/'+_d))
+a=Analysis(['run_server.py'],pathex=['src'],datas=[('src/overte_mcp','overte_mcp')]+_ship,
     hiddenimports=['uvicorn.logging','uvicorn.loops','uvicorn.loops.asyncio','uvicorn.protocols','uvicorn.protocols.http','uvicorn.protocols.http.httptools_impl','uvicorn.protocols.http.h11_impl','uvicorn.lifespan','uvicorn.lifespan.on'],
     excludes=['tkinter','setuptools','pip','wheel','test','tests','unittest','_distutils_hack'],noarchive=True)
 _keep=['fastmcp-','mcp-','prefab_ui-','opentelemetry-','email_validator-']
