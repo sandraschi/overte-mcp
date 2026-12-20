@@ -1,7 +1,7 @@
 // Shared plumbing for the Playwright smokes (map-smoke.mjs, dashboard-smoke.mjs): PASS/FAIL
 // bookkeeping, the Vite dev server on 11111, condition waits, and clean shutdown on
 // Ctrl+C / SIGTERM (browser closed, dev server killed).
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import net from "node:net";
 import path from "node:path";
 import { createRequire } from "node:module";
@@ -56,7 +56,12 @@ let browser = null;
 function killDev() {
   if (!dev) return;
   try {
-    process.kill(-dev.pid, "SIGTERM");
+    if (process.platform === "win32") {
+      // No process groups on Windows: kill the bun/vite tree by pid.
+      spawnSync("taskkill", ["/pid", String(dev.pid), "/T", "/F"], { stdio: "ignore" });
+    } else {
+      process.kill(-dev.pid, "SIGTERM");
+    }
   } catch {}
   dev = null;
 }
@@ -70,11 +75,15 @@ async function shutdown() {
 }
 
 process.on("exit", killDev);
-for (const sig of ["SIGINT", "SIGTERM"])
+// Conventional 128 + signal number: SIGINT (2) -> 130, SIGTERM (15) -> 143.
+for (const [sig, code] of [
+  ["SIGINT", 130],
+  ["SIGTERM", 143],
+])
   process.on(sig, async () => {
     console.log(`\n${sig}: closing the browser and stopping the dev server`);
     await shutdown();
-    process.exit(130);
+    process.exit(code);
   });
 
 /** Start `bun run dev` on 11111; refuse to start if something already listens there. */

@@ -31,10 +31,18 @@ try {
   const browser = await launchBrowser();
   const ctx = await browser.newContext({ viewport: { width: 1400, height: 1000 }, deviceScaleFactor: 1 });
   // Records whether the checklist panel was ever in the DOM, to catch a flash before data.
+  // __vanished: the panel and the "Show setup checklist" link were both gone after one of
+  // them had been shown (a later pending query must not blank the checklist area).
   await ctx.addInitScript(() => {
     window.__checklistSeen = false;
+    window.__seenAny = false;
+    window.__vanished = false;
     new MutationObserver(() => {
-      if (document.querySelector("[data-testid=first-run-checklist]")) window.__checklistSeen = true;
+      const panel = document.querySelector("[data-testid=first-run-checklist]");
+      const link = document.querySelector("[data-testid=show-checklist]");
+      if (panel) window.__checklistSeen = true;
+      if (panel || link) window.__seenAny = true;
+      else if (window.__seenAny) window.__vanished = true;
     }).observe(document, { childList: true, subtree: true });
   });
   const page = await ctx.newPage();
@@ -46,7 +54,7 @@ try {
   page.on("pageerror", (e) => consoleErrors.push(String(e)));
 
   // installed: undefined = older backend without the field
-  const state = { connected: false, installed: false, count: 0, delay: 0, statusMode: "ok", bridgeDown: false };
+  const state = { connected: false, installed: false, count: 0, delay: 0, nearbyDelay: 0, statusMode: "ok", bridgeDown: false };
   const installs = [];
   const unexpected = [];
   await page.route("**/api/**", async (route) => {
@@ -72,6 +80,8 @@ try {
       installs.push(req.method());
       return json(200, { status: "success", changed: true });
     }
+    if (p === "/api/overte/nearby" && state.nearbyDelay)
+      await new Promise((r) => setTimeout(r, state.nearbyDelay));
     if (p === "/api/overte/nearby")
       return state.connected
         ? json(200, { items: [], count: state.count })
@@ -125,6 +135,23 @@ try {
     check(`installed ${label}: step 2 unknown`, (await stateOf(2)) === "unknown", await stateOf(2));
     check(`installed ${label}: Install button offered`, (await installBtn()) === 1);
   }
+
+  // Scenario A4: after the first settle, the bridge connects and the first entity count is
+  // slow. The checklist must stay on screen while that query is pending.
+  state.installed = true;
+  await load();
+  await settled(2, "done");
+  Object.assign(state, { connected: true, count: 2, nearbyDelay: 2000 });
+  // The checklist polls the bridge every 5 s; wait for it to see the connection.
+  await settled(3, "done");
+  const stillThere = (await page.locator("[data-testid=first-run-checklist]").count()) === 1;
+  await settled(4, "done");
+  check(
+    "a later pending query does not hide the checklist",
+    stillThere && (await page.evaluate(() => window.__vanished)) === false,
+    `panel while pending: ${stillThere}`,
+  );
+  Object.assign(state, { connected: false, count: 0, nearbyDelay: 0 });
 
   // Scenario B: everything green, slow backend -> no checklist flash, link only
   Object.assign(state, { connected: true, installed: true, count: 4, delay: 800 });

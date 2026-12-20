@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, CircleDashed, ListChecks, X } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { allDone, deriveSteps, domainProblem, type StepState } from "../lib/checklist";
 import { ApiError, mapApi } from "../lib/map-api";
@@ -50,6 +50,7 @@ export function FirstRunChecklist({ host, port }: { host: string; port: number }
   const qc = useQueryClient();
   const [dismissed, setDismissed] = useState(() => localStorage.getItem(DISMISS_KEY) === "1");
   const [forced, setForced] = useState(false);
+  const settledOnce = useRef(false);
 
   const domain = useQuery({
     queryKey: ["checklist", "domain", host, port],
@@ -93,10 +94,11 @@ export function FirstRunChecklist({ host, port }: { host: string; port: number }
 
   // No flash: decide nothing until the first status and bridge answers (or errors) are in,
   // and, with a connected bridge, the first entity count (else step 4 reads "unknown" for
-  // a moment and an all-green setup flashes the checklist).
-  if (domain.isPending || bridge.isPending || (connected === true && nearby.isPending)) {
-    return null;
-  }
+  // a moment and an all-green setup flashes the checklist). Only the first settle counts:
+  // a later pending query (bridge connects, host changes) must not blank the panel or link.
+  const pending = domain.isPending || bridge.isPending || (connected === true && nearby.isPending);
+  if (!pending) settledOnce.current = true;
+  if (!settledOnce.current) return null;
 
   const show = forced || (!dismissed && !allDone(steps));
   if (!show) {
