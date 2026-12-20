@@ -467,7 +467,12 @@ if (-not $SkipUpload) {
         # 1. Point server.json at this bundle, commit and push, so the tag's server.json is right
         #    for publish-mcp-registry.yml.
         if (-not $SkipMcpb) {
-            $sha = (Get-FileHash $McpbOut -Algorithm SHA256).Hash.ToLower()
+            # .NET, not Get-FileHash: when just is started from a PowerShell 7 shell, powershell.exe
+            # inherits PS 7's PSModulePath and Get-FileHash (a script function in 5.1) is not found.
+            $hasher = [System.Security.Cryptography.SHA256]::Create()
+            $stream = [System.IO.File]::OpenRead($McpbOut)
+            try { $sha = (-join ($hasher.ComputeHash($stream) | ForEach-Object { $_.ToString('x2') })) }
+            finally { $stream.Dispose(); $hasher.Dispose() }
             $sjPath = Join-Path $RepoRoot $ServerJson
             $sj = Get-Content $sjPath -Raw
             $sj2 = $sj -replace '("identifier"\s*:\s*")[^"]*(")', "`${1}$mcpbUrl`${2}"
