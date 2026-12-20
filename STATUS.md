@@ -40,11 +40,12 @@ README and docs refresh. Latest upstream Overte tag checked 2026-12-20: 2026.10.
   committed inputs, the Duplicate deny-list, the 503 banner keeping the last drawing, the
   checklist steps (installed flag, no flash, backend vs domain errors).
 
-Follow-ups done the same day: `GET /api/overte/bridge` reports `installed`
-(true/false/null) and the checklist uses it; the wheel ships the catalogue, script depot
+Review follow-ups to PR #5, also 2026-12-20: `GET /api/overte/bridge` reports `installed`
+(true/false/null, cached 10 s, lookup bounded to 2.5 s) and the checklist uses it; the wheel ships the catalogue, script depot
 and bridge (`overte_mcp/_data`, read-only, script writes 409); NaN/Infinity rejected in
 prop spawns and catalogue dimensions; health/diagnostics report the package version;
-`round-table` and `text-sign` gaps closed; route-level code splitting.
+`round-table` and `text-sign` gaps closed; route-level code splitting; local backup restore
+refuses members that would land outside their depot (zip slip).
 
 **NOT verified live on Goliath** (open until `just e2e-headless` is extended and run):
 - Every catalogue prop on Overte 2026.10.1. Highest risk: ParticleEffect, Web, and Light
@@ -188,7 +189,7 @@ would change behaviour, so it is left open below.
 ## Investigation findings (2026-07-30)
 
 ### Entity persistence
-Domain-server has persistence enabled (`NoPersist: false`, `persistInterval: 30000ms`, `persistFilePath: models.json.gz`). Added a `permanent` flag to `overte_entity_spawn` that sets `lifetime: -1`. **Corrected 2026-12-04:** the original note here said bridge-spawned entities default to temporary; they do not. Script-created entities read back `lifetime: -1` on 2026.04.1 and 2026.10.1 and persist with or without the flag (see the finding above). Only entities given a finite `lifetime` expire, e.g. props spawned with `permanent=False` (3600 s).
+Domain-server has persistence enabled (`NoPersist: false`, `persistInterval: 30000ms`, `persistFilePath: models.json.gz`). Added a `permanent` flag to `overte_entity_spawn` that sets `lifetime: -1`. **Corrected 2026-12-20** (from the live run of 2026-12-04): the original note here said bridge-spawned entities default to temporary; they do not. Script-created entities read back `lifetime: -1` on 2026.04.1 and 2026.10.1 and persist with or without the flag (see the finding above). Only entities given a finite `lifetime` expire, e.g. props spawned with `permanent=False` (3600 s).
 
 ### VRM joint animation
 Overte does NOT support VRM as a Model entity format. Supported formats: FBX, glTF, OBJ. VRM is an avatar-only format (loaded via .fst files). When loaded as a Model entity, `Entities.getJointNames()` returns 0 because VRM skeletal data is stored in glTF extensions that the entity pipeline doesn't parse. **Fixed:** Created Blender VRM→GLB conversion pipeline (`scripts/vrm_to_glb_converter.py`). Nekomimi-chan GLB (11.6 MB) with full armature + embedded textures hosted at `http://localhost:11110/models/Nekomimi-chan.glb`. Uses GLB instead of FBX because VRM is built on glTF — FBX loses MToon shader textures.

@@ -31,7 +31,8 @@ All notable changes to this project will be documented in this file. The format 
 - `tests/unit/test_docs_consistency.py`: README tool count, tool names in docs, version
   agreement.
 - `GET /api/overte/bridge` (and `overte_bridge_status`) reports `installed`: true/false
-  from the domain's persistent scripts, null when the domain admin API cannot be read.
+  from the domain's persistent scripts, null when the domain admin API cannot be read
+  (cached 10 s, at most 2.5 s per lookup, cleared by install/uninstall).
   The checklist uses it (true done, false todo with Install, null/absent unknown).
 - The wheel ships the prop catalogue, the script depot and the bridge script as
   `overte_mcp/_data`, so uvx/pip installs work without the repo; a checkout still uses
@@ -65,6 +66,9 @@ All notable changes to this project will be documented in this file. The format 
   skips `local*`, certificate/marketplace fields, `actionData`, `scriptTimestamp`,
   `parentJointIndex` and `userDataChanged`; rotating renormalises the quaternion.
 - Docs: removed the claim that spawned entities are temporary by default.
+- Local backup restore (`POST /api/overte/backups/{name}/restore`) refuses the whole archive
+  with 400 if any member would land outside its depot (`scripts/../..`, absolute paths);
+  nothing is written. Gitignored `data/scripts/_e2e-*` files are left out of the wheel.
 
 ### Not verified live
 - Every catalogue prop on Overte 2026.10.1 (especially ParticleEffect, Web, Light parts

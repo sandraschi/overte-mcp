@@ -32,7 +32,9 @@ Spawn a virtual object, 3D GLB model, or Light in-world at specified coordinates
   only works with an Interface bridge.
 - Parameters: `name` (required), `entity_type` (Box/Sphere/Web/Model/Light, default Box),
   `position`, `scale` (bounding-box dimensions, not a scale multiplier - stretches a model to
-  fit), `model_url`, `script_url`, `permanent` (survive domain-server restart), `parent_id`
+  fit), `model_url`, `script_url`, `permanent` (`True` sets `lifetime=-1` explicitly;
+  script-created entities already default to `lifetime=-1` in Overte 2026.04.1 and
+  2026.10.1, verified live 2026-12-04, so they persist either way), `parent_id`
   (entity/avatar UUID, or `"MyAvatar"` for the local user), `color` (RGB 0.0-1.0, default
   white), and Light-only `intensity`/`is_spotlight`/`falloff_radius`.
 

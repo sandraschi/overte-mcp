@@ -56,7 +56,7 @@ works when you want to watch. See [docs/ONBOARDING.md](docs/ONBOARDING.md).
 |------|--------|
 | `overte_domain_status` | **Verified live** 2026-07-30 against 2026.04.1 (headless run on 2026.10.1 also passed): domain-server `/nodes.json` + `/settings.json` on port `40100` |
 | `overte_bridge_status` / `overte_bridge_install` | Bridge mode (agent/interface) and headless install as a persistent script. **Verified live** 2026-12-04 |
-| `overte_entity_spawn` | **Verified live**: in-world entity spawning via WebSocket bridge; `permanent=True` for cross-restart persistence |
+| `overte_entity_spawn` | **Verified live**: in-world entity spawning via WebSocket bridge. `permanent=True` sets `lifetime=-1` explicitly; script-created entities already default to `lifetime=-1` in Overte 2026.04.1 and 2026.10.1 (verified live 2026-12-04), so they persist either way |
 | `overte_script_inject` | **Verified live**: in-world JS behavior injection; `server=True` attaches a server script |
 | `overte_entity_update` / `overte_entity_delete` / `overte_entity_animate` | Live-only entity lifecycle (move/resize, delete, spin/bob/bounce). Update and delete **verified live** 2026-12-04; animate is not covered by the live e2e |
 | `overte_nearby_entities` / `overte_fixture_spawn` | Live world search + gripper test fixtures (box/cup/ball/table/chair). Nearby **verified live** 2026-12-04; fixture spawn with a position has not been run live |
