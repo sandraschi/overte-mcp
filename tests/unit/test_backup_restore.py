@@ -73,3 +73,48 @@ def test_restore_refuses_absolute_member(depots):
     assert not target.exists()
     assert _files(tmp) == before
     assert http_server._tracked_entities == {"keep": {"id": "keep"}}
+
+
+@pytest.mark.parametrize(
+    "evil",
+    [
+        "scripts\\..\\..\\x.js",  # backslash: a path separator on Windows
+        "scripts/C:/x.js",  # drive-letter segment
+        "../x.js",  # top-level traversal, no known depot prefix
+        "/x.js",  # top-level absolute
+        "C:/x.js",  # top-level drive letter
+        "weird\\x.js",  # backslash outside a depot prefix
+    ],
+)
+def test_restore_refuses_unsafe_member_names(depots, evil):
+    tmp, backups, scripts = depots
+    _zip(backups / "evil.zip", [("scripts/good.js", "// good"), (evil, "pwned")])
+    before = _files(tmp)
+    with TestClient(http_server.app) as c:
+        r = c.post("/api/overte/backups/evil.zip/restore")
+    assert r.status_code == 400, r.text
+    assert evil in r.json()["detail"]
+    assert _files(tmp) == before
+    assert http_server._tracked_entities == {"keep": {"id": "keep"}}
+
+
+def test_restore_still_skips_unknown_safe_names(depots):
+    tmp, backups, scripts = depots
+    _zip(backups / "ok.zip", [("scripts/a.js", "// a"), ("README.txt", "hi"), ("extra/x.js", "x")])
+    with TestClient(http_server.app) as c:
+        r = c.post("/api/overte/backups/ok.zip/restore")
+    assert r.status_code == 200, r.text
+    assert r.json()["files_restored"] == 1
+
+
+@pytest.mark.parametrize("bad", ["{not json", "[1, 2]", '"text"'])
+def test_restore_refuses_bad_tracked_entities_before_writing(depots, bad):
+    tmp, backups, scripts = depots
+    _zip(backups / "bad.zip", [("scripts/good.js", "// good"), ("tracked_entities.json", bad)])
+    before = _files(tmp)
+    with TestClient(http_server.app) as c:
+        r = c.post("/api/overte/backups/bad.zip/restore")
+    assert r.status_code == 400, r.text
+    assert "tracked_entities.json" in r.json()["detail"]
+    assert _files(tmp) == before
+    assert http_server._tracked_entities == {"keep": {"id": "keep"}}

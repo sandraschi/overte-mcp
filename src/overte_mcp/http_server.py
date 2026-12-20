@@ -1327,6 +1327,33 @@ async def list_backups():
     return {"backups": items, "count": len(items)}
 
 
+_DRIVE_SEGMENT = re.compile(r"^[A-Za-z]:")
+
+
+def _unsafe_member_name(member: str) -> bool:
+    """Zip member names that could land outside any depot on some OS: absolute paths,
+    `..` segments, backslashes (separators on Windows) and drive letters (`C:`)."""
+    if "\\" in member or member.startswith("/"):
+        return True
+    return any(seg == ".." or _DRIVE_SEGMENT.match(seg) for seg in member.split("/"))
+
+
+def _parse_backup_entities(raw: bytes) -> dict[str, Any]:
+    """tracked_entities.json must be a JSON object; anything else refuses the restore."""
+    try:
+        data = json.loads(raw)
+    except ValueError as e:
+        raise HTTPException(
+            status_code=400, detail=f"backup tracked_entities.json is not valid JSON: {e}"
+        ) from e
+    if not isinstance(data, dict):
+        raise HTTPException(
+            status_code=400,
+            detail=f"backup tracked_entities.json must be an object, got {type(data).__name__}",
+        )
+    return data
+
+
 @app.post("/api/overte/backups/{name}/restore")
 async def restore_backup(name: str):
     """Restore a backup archive, OVERWRITING current files in the scripts/models/textures
@@ -1344,24 +1371,30 @@ async def restore_backup(name: str):
         "textures": _TEXTURES_DEPOT,
     }
     with zipfile.ZipFile(backup_path, "r") as zf:
-        # Plan every write first: one member outside its depot ("scripts/../../x",
-        # "scripts//abs/path") refuses the whole restore before anything is written.
+        # Plan every write first: one unsafe member ("../x", "/x", "scripts/../../x",
+        # backslashes, drive letters) or a bad tracked_entities.json refuses the whole
+        # restore before anything is written.
         plan: list[tuple[str, Path]] = []
-        entities_member: str | None = None
+        entities: dict[str, Any] | None = None
         for member in zf.namelist():
             if member == "tracked_entities.json":
-                entities_member = member
+                entities = _parse_backup_entities(zf.read(member))
                 continue
+            if _unsafe_member_name(member):
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"backup member '{member}' has an unsafe path; nothing restored",
+                )
             prefix, _, rel = member.partition("/")
             target_depot = depot_by_prefix.get(prefix)
             if not target_depot or not rel or member.endswith("/"):
-                continue
+                continue  # unknown but safe names (README.txt, extra/...) are skipped
             root = target_depot.resolve()
             target_path = (root / rel).resolve()
             if not target_path.is_relative_to(root) or target_path == root:
                 raise HTTPException(
                     status_code=400,
-                    detail=f"backup member {member!r} points outside the {prefix} depot; nothing restored",
+                    detail=f"backup member '{member}' points outside the {prefix} depot; nothing restored",
                 )
             plan.append((member, target_path))
         if any(m.startswith("scripts/") for m, _ in plan):
@@ -1371,9 +1404,9 @@ async def restore_backup(name: str):
             with _depot_write(member):
                 target_path.parent.mkdir(parents=True, exist_ok=True)
                 target_path.write_bytes(zf.read(member))
-        if entities_member is not None:
+        if entities is not None:
             global _tracked_entities
-            _tracked_entities = json.loads(zf.read(entities_member))
+            _tracked_entities = entities
         restored = len(plan)
 
     _log("backup", "INFO", f"Restored backup: {name} ({restored} files)")
