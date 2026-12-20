@@ -136,9 +136,10 @@ opens the browser. Then start Overte `domain-server.exe` and
 
 ## Lint / test
 ```powershell
-just lint      # Ruff + Biome
+just lint      # pyright + Ruff + Biome
 just test      # unit + e2e
 just mcpb-pack # validate + pack Claude Desktop bundle
+just release   # mcpb + NSIS installer + GitHub release (Windows; see docs/DEVELOPMENT.md)
 ```
 
 ## Documentation

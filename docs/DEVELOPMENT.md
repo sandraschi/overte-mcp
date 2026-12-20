@@ -44,11 +44,43 @@ zombie-process cleanup, a health poll, and browser auto-open. See
 ## Common tasks
 
 ```powershell
-just lint       # Ruff (Python) + Biome (webapp)
+just lint       # pyright + Ruff (Python) + Biome (webapp), as CI
 just test       # unit + e2e
 just test-unit  # unit only
 just mcpb-pack  # validate + pack Claude Desktop bundle → dist/overte-mcp.mcpb
 ```
+
+## Releasing
+
+Windows only (PyInstaller, Tauri NSIS, `gh`). From a clean `main` that matches `origin/main`,
+with the version set in `pyproject.toml`, `mcpb/manifest.json`, `native/tauri.conf.json` and
+`server.json`, and that version's notes in `CHANGELOG_LATEST.md`:
+
+```powershell
+just release-dry    # preflight checks, then what each phase would do
+just release-build  # build + smoke the bundle and installer; no server.json, git or GitHub changes
+just release        # the real thing
+```
+
+`scripts/release.ps1` runs, stopping at the first failure:
+
+1. Preflight: version agreement, release notes, `gh` auth, clean tree, `main` in sync, tag and
+   release free, no running backend/native exe.
+2. mcpb: `just mcpb-pack` (fleet pack script), then `mcpb info` and an unpack check (manifest
+   version, `src/overte_mcp/server.py` present), and `install.ps1` must download
+   `releases/latest/download/overte-mcp.mcpb`.
+3. NSIS: `native/build.ps1` (frontend, PyInstaller sidecar, Tauri installer).
+4. Smoke gate: the new sidecar runs from an empty directory on 11110 (fails if anything
+   already answers there); `/health` must answer and `/api/overte/props` must list props with
+   no catalogue errors.
+5. Release: `server.json` is pointed at the new bundle (URL + sha256), committed and pushed to
+   `main`; a draft release gets `overte-mcp-vX.mcpb`, `overte-mcp.mcpb`, `install.ps1` and
+   `overte-mcp-vX-x64-setup.exe`; publishing the draft creates the tag, which runs
+   `publish-mcp-registry.yml`.
+
+If a run fails after the draft exists, delete the draft (`gh release delete vX`) before
+rerunning. The direct push of the `server.json` commit fails if `main` is protected against
+pushes.
 
 ## Webapp and smoke tests
 
