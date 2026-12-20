@@ -13,6 +13,7 @@ import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 import uvicorn
@@ -34,6 +35,7 @@ from .models import (
     NearbyEntitiesInput,
     ScriptInjectInput,
 )
+from .props_routes import router as props_router
 from .tools.domain import get_domain_status_impl
 from .world_routes import router as world_router
 
@@ -142,6 +144,7 @@ app.add_middleware(
 
 # Zones, scene import, content backups, permissions, server-script status.
 app.include_router(world_router)
+app.include_router(props_router)
 
 
 @app.get("/health")
@@ -814,6 +817,15 @@ async def list_scripts():
             entry["size"] = sp.stat().st_size
         result.append(entry)
     return {"scripts": result, "count": len(result)}
+
+
+@app.get("/api/overte/scripts/{name}/raw", response_class=PlainTextResponse)
+async def get_script_raw(name: str):
+    """A depot script as plain JavaScript, so the domain can load it by URL (props use this)."""
+    sp = _SCRIPTS_DEPOT / name
+    if "/" in name or not name.endswith(".js") or not sp.is_file():
+        raise HTTPException(status_code=404, detail="Script not found")
+    return PlainTextResponse(sp.read_text(encoding="utf-8"), media_type="application/javascript")
 
 
 @app.get("/api/overte/scripts/{name}")
@@ -1676,6 +1688,17 @@ def _bridge_script_url() -> str:
         return override
     port = int(os.environ.get("MCP_PORT") or os.environ.get("PORT") or BACKEND_PORT)
     return f"http://127.0.0.1:{port}{_BRIDGE_ROUTE}"
+
+
+def _served_script_url(name: str) -> str:
+    """URL the domain fetches a depot script from. Same origin rule as _bridge_script_url."""
+    path = f"/api/overte/scripts/{name}/raw"
+    override = os.environ.get("OVERTE_BRIDGE_PUBLIC_URL")
+    if override:
+        parts = urlsplit(override)
+        return f"{parts.scheme}://{parts.netloc}{path}"
+    port = int(os.environ.get("MCP_PORT") or os.environ.get("PORT") or BACKEND_PORT)
+    return f"http://127.0.0.1:{port}{path}"
 
 
 @app.get(_BRIDGE_ROUTE, response_class=PlainTextResponse)

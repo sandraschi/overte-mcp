@@ -293,3 +293,22 @@ class LlmChatInput(BaseModel):
     system: str | None = Field(
         default=None, description="System prompt prepended when the provider honors it"
     )
+
+
+class PropSpawnInput(BaseModel):
+    prop: str = Field(..., description="Prop id from the catalogue (GET /api/overte/props)")
+    position: list[float] | None = Field(
+        default=None,
+        description="Base X, Y, Z (floor point under the prop). Omit to place it in front of the avatar (Interface bridge only).",
+    )
+    yaw: float = Field(default=0.0, description="Rotation about the vertical axis, degrees")
+    forward_distance: float = Field(
+        default=1.5, description="Meters in front of the avatar when position is omitted"
+    )
+    name: str | None = Field(default=None, description="Entity name (default: the prop's name)")
+    color: list[float] | None = Field(
+        default=None, description="Tint as 0.0-1.0 RGB; only applied to recolorable props"
+    )
+    permanent: bool = Field(
+        default=True, description="False gives the entities a 3600 s lifetime so they clean up"
+    )
