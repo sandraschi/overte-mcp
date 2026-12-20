@@ -24,12 +24,23 @@
   `just smoke`.
 - `tests/unit/test_docs_consistency.py`: README tool count, tool names in docs, version
   agreement.
+- `GET /api/overte/bridge` (and `overte_bridge_status`) reports `installed`: true/false
+  from the domain's persistent scripts, null when the domain admin API cannot be read.
+  The checklist uses it (true done, false todo with Install, null/absent unknown).
+- The wheel ships the prop catalogue, the script depot and the bridge script as
+  `overte_mcp/_data`, so uvx/pip installs work without the repo; a checkout still uses
+  `data/`. Script writes on the packaged copy return 409.
 
 ### Changed
 - README, TOOLS, ARCHITECTURE, ONBOARDING, llms.txt, llms-full.txt and the overte-user
   skill brought up to date (23 tools, Overte 2026.10.1, World Map, props).
 - Version 0.4.0 in pyproject, mcpb manifest and pyproject, server.json, glama.json,
   `overte_mcp.__version__` (was stuck at 0.2.0) and the native wrapper.
+- Prop spawn rejects NaN/Infinity in `position`, `yaw`, `color` (422); catalogue part
+  dimensions must be finite and > 0, offsets and angles finite.
+- `/api/health`, `/api/v1/diagnostics` and `/api/capabilities` report the package version
+  (they said 0.2.2).
+- Dashboard pages load on demand (route-level code splitting).
 
 ### Fixed
 - Content restore no longer trusts the reply to `/api/backups/recover/<id>`: the domain-server
@@ -37,6 +48,14 @@
   `installed_content` (filename and a newer install time); otherwise 502. The restore response
   now carries `installed_content`. Ported from xrcraft.
 - Catalogue `ramp` description no longer claims parts only rotate about the vertical axis.
+- `round-table` leg and `text-sign` post now meet the part above them (were 1 cm and 10 cm
+  short).
+- Checklist: no flash before the first answers; "overte-mcp backend not reachable" when
+  the backend itself is down, "No domain server answered" only for an HTTP error.
+- World Map: focusing and blurring a centre field no longer recentres the map; Duplicate
+  skips `local*`, certificate/marketplace fields, `actionData`, `scriptTimestamp`,
+  `parentJointIndex` and `userDataChanged`; rotating renormalises the quaternion.
+- Docs: removed the claim that spawned entities are temporary by default.
 
 ### Not verified live
 - Every catalogue prop on Overte 2026.10.1 (especially ParticleEffect, Web, Light parts

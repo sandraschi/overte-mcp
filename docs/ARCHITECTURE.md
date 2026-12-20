@@ -190,9 +190,11 @@ Overte's entity-server has built-in persistence:
 | `maxTmpLifetime` | `3600` | Temp entities expire after 1 hour |
 | `backupDirectoryPath` | `""` | Backup dir (default = app data) |
 
-**Critical note:** pass `permanent=True` (sets `lifetime: -1`) for anything that must
-survive a domain-server restart. Without it the bridge sends no lifetime and Overte's
-default applies; the 2026-07-30 investigation found such entities were not persisted.
+**Persistence note:** script-created entities read back `lifetime: -1` on Overte
+2026.04.1 and 2026.10.1 (verified live 2026-12-04), so `overte_entity_spawn` entities
+persist whether or not `permanent=True` is passed; the flag only sets -1 explicitly. The
+2026-07-30 note that unflagged spawns were temporary was wrong. Entities expire only with
+a finite `lifetime`: props spawned with `permanent=False` get 3600 s.
 
 The current domain-server at `localhost:40100` (verified against Overte 2026.10.1; first confirmed on 2026.04.1) shows:
 - HTTP Basic Auth enabled (default: admin/admin)
@@ -340,9 +342,11 @@ See [STATUS.md](../STATUS.md) for the full list. Key architectural items:
 1. **VRM joint animation** — `getJointNames()` returns 0 for VRM entities (not a
    supported format). Convert to FBX/GLB or use the avatar pipeline instead — see
    STATUS.md's VRM joint animation section for the working conversion pipeline.
-2. **Entity persistence** — fixed; `overte_entity_spawn` now accepts `permanent=True`
-   which sets `lifetime: -1` so entities survive a domain-server restart. Default
-   spawns are still temporary unless this flag is passed.
+2. **Entity persistence** — `overte_entity_spawn` accepts `permanent=True`, which sets
+   `lifetime: -1`. Script-created entities already default to -1 on 2026.04.1 and
+   2026.10.1, so unflagged spawns persist too; whether `permanent=False` should give a
+   finite lifetime is an open decision (STATUS.md Remaining). Props with
+   `permanent=False` get 3600 s.
 3. **World Labs GLB import** — GLB/glTF is supported by Overte Model entities;
    an end-to-end in-Interface test is still pending (see STATUS.md Remaining).
 4. **This file's location** — moved from repo root to `docs/ARCHITECTURE.md`

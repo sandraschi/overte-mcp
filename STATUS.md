@@ -36,8 +36,15 @@ README and docs refresh. Latest upstream Overte tag checked 2026-12-20: 2026.10.
 - `bun test` for the map geometry and controller key logic; Biome, tsc and the production
   build.
 - Node Playwright smokes `scripts/map-smoke.mjs` and `scripts/dashboard-smoke.mjs`
-  against a fake backend: page renders, selection and nudging, the 503 banner keeping the
-  last drawing, the checklist steps.
+  against a fake backend: page renders, selection and nudging, Pause, the Y slice,
+  committed inputs, the Duplicate deny-list, the 503 banner keeping the last drawing, the
+  checklist steps (installed flag, no flash, backend vs domain errors).
+
+Follow-ups done the same day: `GET /api/overte/bridge` reports `installed`
+(true/false/null) and the checklist uses it; the wheel ships the catalogue, script depot
+and bridge (`overte_mcp/_data`, read-only, script writes 409); NaN/Infinity rejected in
+prop spawns and catalogue dimensions; health/diagnostics report the package version;
+`round-table` and `text-sign` gaps closed; route-level code splitting.
 
 **NOT verified live on Goliath** (open until `just e2e-headless` is extended and run):
 - Every catalogue prop on Overte 2026.10.1. Highest risk: ParticleEffect, Web, and Light
@@ -181,7 +188,7 @@ would change behaviour, so it is left open below.
 ## Investigation findings (2026-07-30)
 
 ### Entity persistence
-Domain-server has persistence enabled (`NoPersist: false`, `persistInterval: 30000ms`, `persistFilePath: models.json.gz`). However, entities spawned via the bridge default to temporary (lifetime in seconds). Only entities with `lifetime: -1` (permanent) are persisted to `models.json.gz`. **Fixed:** added `permanent` flag to `overte_entity_spawn`. Pass `permanent=True` to persist across restarts.
+Domain-server has persistence enabled (`NoPersist: false`, `persistInterval: 30000ms`, `persistFilePath: models.json.gz`). Added a `permanent` flag to `overte_entity_spawn` that sets `lifetime: -1`. **Corrected 2026-12-04:** the original note here said bridge-spawned entities default to temporary; they do not. Script-created entities read back `lifetime: -1` on 2026.04.1 and 2026.10.1 and persist with or without the flag (see the finding above). Only entities given a finite `lifetime` expire, e.g. props spawned with `permanent=False` (3600 s).
 
 ### VRM joint animation
 Overte does NOT support VRM as a Model entity format. Supported formats: FBX, glTF, OBJ. VRM is an avatar-only format (loaded via .fst files). When loaded as a Model entity, `Entities.getJointNames()` returns 0 because VRM skeletal data is stored in glTF extensions that the entity pipeline doesn't parse. **Fixed:** Created Blender VRM→GLB conversion pipeline (`scripts/vrm_to_glb_converter.py`). Nekomimi-chan GLB (11.6 MB) with full armature + embedded textures hosted at `http://localhost:11110/models/Nekomimi-chan.glb`. Uses GLB instead of FBX because VRM is built on glTF — FBX loses MToon shader textures.
@@ -236,7 +243,7 @@ Chat (backend LLM proxy, 4 personalities), Settings (proxy-based LLM detect + GP
 - [ ] Bridge stress-test (`scripts/bridge-stress-test.ps1`) against the headless bridge
 - [x] Verify world persistence: spawn with `permanent=True`, restart domain-server, confirm reload - passed 2026-12-04
 - [x] Upgrade Overte on Goliath 2026.04.1 -> 2026.10.1 and re-run `just e2e-headless` - done 2026-12-04, 20/20. Original note: 2026.10.1 fixes script-engine crashes on world switch/shutdown (PR2305) and script timer reliability (PR2104); known issue #2156 (sporadic script-engine crash on server restart) is still open, so watch the bridge reconnect check. Docker image `overte/overte-server:2026.10.1` is an alternative for CI-style runs.
-- [ ] Decide `permanent=False` semantics (see finding above): keep "everything persists" or give non-permanent spawns a finite default lifetime
+- [ ] Decide `overte_entity_spawn` `permanent=False` semantics (see finding above). Today it sends no lifetime, so the entity reads back `lifetime: -1` and persists exactly like `permanent=True`; `overte_prop_spawn` already gives `permanent=False` a 3600 s lifetime. Keep "entity spawns always persist", or give them a finite default lifetime as props have (owner's decision).
 - [x] One bridge slot - done 2026-12-05 (`bridge_hub.py`: agent + interface, routing, handshake token)
 - [x] Tool gaps - done 2026-12-05: zones/skybox, scene import (JSON list, Overte export, URL), content backup/restore/delete, standard-rank permissions, server-script status + server inject, nearby type/name filters. Notes: script *errors* are readable only through an Interface bridge (agent crash, see above); Overte's pick-filter parameter (PR1608) is not used, filters are type/name
 - [x] Content restore - done 2026-12-06: the domain-server can drop the connection while answering `/api/backups/recover/<id>` and still apply the restore (seen live from xrcraft). Ported xrcraft's fix (`domain_admin.restore_and_verify`): a dropped reply is tolerated and success means `installed_content.filename` is the backup with a newer `install_time`; otherwise 502 "did not show as installed"
