@@ -1,11 +1,15 @@
-"""Prop catalogue: multi-part ready-made objects, loaded and validated from JSON."""
+"""Prop catalogue: multi-part ready-made objects, loaded and validated from JSON.
+
+Torus convention (assumed, not verified live): the ring lies flat in local XZ, so
+dimensions x/z are the ring diameter and y the tube thickness.
+"""
 
 import json
 import logging
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 logger = logging.getLogger(__name__)
 
@@ -18,11 +22,27 @@ PART_TYPES: frozenset[str] = frozenset(
 )
 
 
+RESERVED_PROPERTY_KEYS: frozenset[str] = frozenset(
+    {"type", "position", "rotation", "dimensions", "parentID", "localPosition", "localRotation"}
+)
+
+
 class PropPart(BaseModel):
+    """One entity of a prop.
+
+    Rotation (degrees) is composed as yaw (prop + part, about vertical Y), then pitch
+    (about local X), then roll (about local Z). Raw `properties` are merged last and
+    must not contain the reserved keys the spawner computes itself.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
     type: str
     offset: list[float] = Field(default_factory=lambda: [0.0, 0.0, 0.0])
     dimensions: list[float]
     yaw: float = 0.0
+    pitch: float = 0.0
+    roll: float = 0.0
     color: list[float] | None = None
     properties: dict[str, Any] = Field(default_factory=dict)
     script: str | None = None
@@ -44,12 +64,17 @@ class PropPart(BaseModel):
 
     @model_validator(mode="after")
     def _check_color_range(self) -> "PropPart":
+        reserved = sorted(RESERVED_PROPERTY_KEYS & self.properties.keys())
+        if reserved:
+            raise ValueError(f"properties may not set reserved keys {reserved}")
         if self.color is not None and not all(0.0 <= c <= 1.0 for c in self.color):
             raise ValueError("color values must lie in [0, 1]")
         return self
 
 
 class Prop(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     id: str = Field(pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$")
     name: str
     category: Literal[

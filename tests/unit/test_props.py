@@ -54,3 +54,37 @@ def test_duplicate_id(tmp_path):
     props, errors = load_catalogue(_write(tmp_path, entries))
     assert len(props) == 1
     assert len(errors) == 1 and "duplicate" in errors[0]
+
+
+def test_unknown_field_and_reserved_property_rejected(tmp_path):
+    entries = [
+        GOOD,
+        {
+            **GOOD,
+            "id": "typo",
+            "parts": [{"type": "Box", "dimensions": [1, 1, 1], "server_scrpt": "x"}],
+        },
+        {**GOOD, "id": "typo-top", "colour": "red"},
+        {
+            **GOOD,
+            "id": "reserved",
+            "parts": [
+                {
+                    "type": "Box",
+                    "dimensions": [1, 1, 1],
+                    "properties": {"position": {}, "name": "ok"},
+                }
+            ],
+        },
+    ]
+    props, errors = load_catalogue(_write(tmp_path, entries))
+    assert [p.id for p in props] == ["good-prop"]
+    assert len(errors) == 3
+    assert any(e.startswith("reserved") and "reserved" in e for e in errors)
+
+
+def test_part_rotation_fields_default_zero():
+    from overte_mcp.props import PropPart
+
+    p = PropPart(type="Box", dimensions=[1, 1, 1], pitch=90)
+    assert (p.yaw, p.pitch, p.roll) == (0.0, 90.0, 0.0)
