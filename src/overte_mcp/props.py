@@ -67,6 +67,11 @@ class PropPart(BaseModel):
         reserved = sorted(RESERVED_PROPERTY_KEYS & self.properties.keys())
         if reserved:
             raise ValueError(f"properties may not set reserved keys {reserved}")
+        if self.type == "Text" and self.color is not None:
+            raise ValueError(
+                "Text parts must not set 'color'; use properties.backgroundColor and "
+                "properties.textColor (0-255 dicts)"
+            )
         if self.color is not None and not all(0.0 <= c <= 1.0 for c in self.color):
             raise ValueError("color values must lie in [0, 1]")
         return self

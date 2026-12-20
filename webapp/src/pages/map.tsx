@@ -18,6 +18,41 @@ import {
 } from "../lib/map-geometry";
 
 type View = { cx: number; cz: number; scale: number };
+// Read-only or instance-specific properties that must not be copied onto a duplicate.
+// name/type/dimensions/color/modelURL are sent as dedicated spawn fields instead.
+const DUPLICATE_SKIP = new Set([
+  "id",
+  "position",
+  "parentID",
+  "lifetime",
+  "created",
+  "lastEdited",
+  "lastEditedBy",
+  "owningAvatarID",
+  "localPosition",
+  "localRotation",
+  "localVelocity",
+  "localAngularVelocity",
+  "age",
+  "ageAsText",
+  "clientOnly",
+  "avatarEntity",
+  "entityHostType",
+  "queryAACube",
+  "boundingBox",
+  "naturalDimensions",
+  "naturalPosition",
+  "renderInfo",
+  "cloneOriginID",
+  "certificateID",
+  "staticCertificateVersion",
+  "name",
+  "type",
+  "dimensions",
+  "color",
+  "modelURL",
+]);
+
 type Override = { position: Vec3; rotation?: Quat };
 
 const DEFAULT_VIEW: View = { cx: 0, cz: 0, scale: 25 };
@@ -170,6 +205,8 @@ export function MapPage() {
   const doNudge = useCallback(
     async (key: NudgeKey) => {
       if (!selected) return;
+      // A pre-2.2.0 bridge reports no rotation; rotating would overwrite it with a guess.
+      if ((key === "rotL" || key === "rotR") && !selected.rotation) return;
       const id = selected.id;
       // Base on the newest in-flight target so fast key repeat compounds.
       const next = nudge({ ...selected, ...latest.current[id] }, key, step);
@@ -230,6 +267,12 @@ export function MapPage() {
       const p = r.properties ?? {};
       const col = p.color as { red: number; green: number; blue: number } | undefined;
       const dims = (p.dimensions as Vec3 | undefined) ?? selected.dimensions;
+      const extra: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(p)) {
+        if (!DUPLICATE_SKIP.has(k)) extra[k] = v;
+      }
+      if (selected.rotation) extra.rotation = selected.rotation;
+      if (!permanent) extra.lifetime = 3600;
       await mapApi("/api/overte/spawn", {
         name: `${selected.name || selected.type} copy`,
         type: selected.type,
@@ -237,7 +280,7 @@ export function MapPage() {
         ...(dims ? { scale: [dims.x, dims.y, dims.z] } : {}),
         ...(col ? { color: [col.red / 255, col.green / 255, col.blue / 255] } : {}),
         ...(typeof p.modelURL === "string" && p.modelURL ? { model_url: p.modelURL } : {}),
-        ...(selected.rotation ? { extra_properties: { rotation: selected.rotation } } : {}),
+        extra_properties: extra,
         permanent,
       });
       await refetch();

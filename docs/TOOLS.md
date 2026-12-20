@@ -66,7 +66,7 @@ in-world.
 | `scale` | list[float] | `[1,1,1]` | X, Y, Z dimensions |
 | `model_url` | str \| None | `None` | GLB/FBX resource URL when `type="Model"` |
 | `script_url` | str \| None | `None` | JS behavior script to attach on spawn |
-| `permanent` | bool | `False` | If `True`, sets `lifetime=-1` so the entity survives a domain-server restart. Default spawns are temporary. (`overte_prop_spawn` defaults to `True`; with `False` its parts get a 1 hour lifetime.) |
+| `permanent` | bool | `False` | If `True`, sets `lifetime=-1` so the entity survives a domain-server restart. Script-created entities already default to `lifetime=-1` in Overte 2026.04.1 and 2026.10.1 (verified live 2026-12-04), so they persist either way; the flag just sets it explicitly. Delete what you do not want kept. (`overte_prop_spawn` defaults to `True`; with `False` its parts get a 1 hour lifetime.) |
 
 Requires a connected bridge. Headless (agent mode) has no avatar, so pass a
 position; `parent_id="MyAvatar"` only works with an Interface bridge. Without a bridge
@@ -194,7 +194,7 @@ the same routes (`GET /api/overte/props`, `POST /api/overte/props/spawn`).
 
 If a part fails halfway, the parts already created are deleted and the error names the
 failed part. Parts can carry pitch and roll, a script and a server script (resolved from
-the script depot). Not yet verified live on 2026.10.1: ParticleEffect, Web and Light
+the script depot). Client `script` URLs are served by this backend at 127.0.0.1 unless `OVERTE_BRIDGE_PUBLIC_URL` is set, so visitors on other machines cannot load them. Text parts take `backgroundColor`/`textColor` (0-255 dicts) in `properties`; `color` is rejected. Not yet verified live on 2026.10.1: ParticleEffect, Web and Light
 parts, and the orientation of Torus parts. See `STATUS.md`.
 
 ## `overte_zone_spawn`

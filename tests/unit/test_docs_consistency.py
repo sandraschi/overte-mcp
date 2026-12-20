@@ -57,3 +57,27 @@ def test_versions_agree():
     server = json.loads(_read("server.json"))["version"]
     glama = json.loads(_read("glama.json"))["version"]
     assert py == manifest == server == glama == __version__ == "0.4.0"
+
+
+def test_prop_ids_in_docstrings_exist_in_catalogue():
+    from overte_mcp.props import load_catalogue
+
+    ids = {p.id for p in load_catalogue()[0]}
+    tools = {t.name: t for t in asyncio.run(mcp.list_tools())}
+    for tool in ("overte_prop_spawn", "overte_props_list"):
+        doc = tools[tool].description or ""
+        quoted = re.findall(r'prop="([^"]+)"', doc)
+        if tool == "overte_prop_spawn":
+            assert quoted, "overte_prop_spawn docstring should show prop examples"
+        assert set(quoted) <= ids, f"{tool} quotes unknown prop ids {set(quoted) - ids}"
+
+
+def test_rest_tool_names_match_mcp_registry():
+    from fastapi.testclient import TestClient
+
+    from overte_mcp.http_server import app
+
+    client = TestClient(app)
+    names = _tool_names()
+    assert {t["name"] for t in client.get("/api/tools").json()["tools"]} == names
+    assert set(client.get("/api/capabilities").json()["tools"]) == names

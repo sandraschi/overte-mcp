@@ -88,3 +88,28 @@ def test_part_rotation_fields_default_zero():
 
     p = PropPart(type="Box", dimensions=[1, 1, 1], pitch=90)
     assert (p.yaw, p.pitch, p.roll) == (0.0, 90.0, 0.0)
+
+
+def test_text_part_color_rejected(tmp_path):
+    entries = [
+        GOOD,
+        {
+            **GOOD,
+            "id": "bad-text",
+            "parts": [{"type": "Text", "dimensions": [1, 1, 0.01], "color": [1, 1, 1]}],
+        },
+        {
+            **GOOD,
+            "id": "ok-text",
+            "parts": [
+                {
+                    "type": "Text",
+                    "dimensions": [1, 1, 0.01],
+                    "properties": {"backgroundColor": {"red": 1, "green": 2, "blue": 3}},
+                }
+            ],
+        },
+    ]
+    props, errors = load_catalogue(_write(tmp_path, entries))
+    assert [p.id for p in props] == ["good-prop", "ok-text"]
+    assert len(errors) == 1 and "backgroundColor" in errors[0] and errors[0].startswith("bad-text")

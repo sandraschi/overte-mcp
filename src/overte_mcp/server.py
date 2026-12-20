@@ -749,9 +749,9 @@ async def overte_prop_spawn(
     {"success": bool, "message": str, "data": {"source": str, "entity_ids": [...], "position": {...}}}
 
     ## Examples
-    overte_prop_spawn(prop="park_bench")
-    overte_prop_spawn(prop="park_bench", position=[2000, 1995, 2015], yaw=90)
-    overte_prop_spawn(prop="lamp_post", permanent=False)
+    overte_prop_spawn(prop="bench")
+    overte_prop_spawn(prop="bench", position=[2000, 1995, 2015], yaw=90)
+    overte_prop_spawn(prop="floor-lamp", permanent=False)
     """
     body: dict[str, Any] = {"prop": prop, "yaw": yaw, "permanent": permanent}
     for key, value in (("position", position), ("name", name), ("color", color)):

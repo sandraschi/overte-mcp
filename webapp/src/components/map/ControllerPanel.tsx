@@ -56,6 +56,8 @@ export function ControllerPanel({
   const [confirming, setConfirming] = useState(false);
   const [copied, setCopied] = useState(false);
 
+  const noRotation = !!entity && !entity.rotation;
+
   const copyId = async () => {
     if (!entity) return;
     try {
@@ -136,6 +138,7 @@ export function ControllerPanel({
                   type="button"
                   data-testid={`nudge-${p.key}`}
                   className={btn}
+                  disabled={noRotation && (p.key === "rotL" || p.key === "rotR")}
                   title={`${p.label} (${p.hint})`}
                   aria-label={p.label}
                   onClick={() => p.key && onNudge(p.key)}
@@ -149,6 +152,11 @@ export function ControllerPanel({
               ),
             )}
           </div>
+          {noRotation && (
+            <p data-testid="rotation-hint" className="text-sm text-amber-300">
+              rotation unknown — update the bridge (2.2.0+) to rotate
+            </p>
+          )}
           <p className="text-sm text-slate-300">
             Keys: WASD/arrows move, R/F up/down, Q/E rotate 15°.
           </p>

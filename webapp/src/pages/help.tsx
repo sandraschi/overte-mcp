@@ -428,7 +428,11 @@ export function HelpPage() {
                 <code>dimensions</code>, optional <code>yaw</code>, <code>pitch</code> and{" "}
                 <code>roll</code> in degrees, <code>color</code> (0 to 1 floats), extra Overte{" "}
                 <code>properties</code>, and optionally <code>script</code> or{" "}
-                <code>server_script</code> naming a file in the script depot. Unknown fields and
+                <code>server_script</code> naming a file in the script depot. Client{" "}
+                <code>script</code> URLs are served by this backend at 127.0.0.1 unless{" "}
+                <code>OVERTE_BRIDGE_PUBLIC_URL</code> is set, so visitors on other machines cannot
+                load them. Text parts take <code>backgroundColor</code> and <code>textColor</code>{" "}
+                (0 to 255) in <code>properties</code>, never <code>color</code>. Unknown fields and
                 reserved keys (position, rotation, parent and similar) are rejected. A bad prop is
                 reported with its id and the rest of the catalogue still loads.
               </p>

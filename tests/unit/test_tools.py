@@ -110,7 +110,7 @@ async def test_prop_spawn_forwards_all_fields():
     from overte_mcp.tools.props import spawn_prop_impl
 
     body = {
-        "prop": "park_bench",
+        "prop": "bench",
         "position": [1.0, 2.0, 3.0],
         "yaw": 90.0,
         "name": "Bench",
@@ -158,7 +158,14 @@ async def test_props_list_filters_by_category_and_compacts():
         mock_req.return_value = httpx.Response(200, json=payload)
         result = await list_props_impl("nature")
     assert result["props"] == [
-        {"id": "b", "name": "B", "category": "nature", "description": "e", "parts": 1, "recolorable": False}
+        {
+            "id": "b",
+            "name": "B",
+            "category": "nature",
+            "description": "e",
+            "parts": 1,
+            "recolorable": False,
+        }
     ]
     assert result["errors"] == ["bad"]
     assert result["categories"] == ["furniture", "nature"]

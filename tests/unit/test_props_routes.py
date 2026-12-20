@@ -96,7 +96,7 @@ def test_part_rotation_pitch_90():
     assert q == pytest.approx((0.5, 0.5, -0.5, 0.5))
 
 
-def test_prop_spawn_script_url(client):
+def test_spinning_pedestal_uses_angular_velocity_and_serves_scripts(client):
     prop = _prop("spinning-pedestal")
     with client.websocket_connect(WS) as ws:
         ws.send_json({"type": "hello", "mode": "agent", "can_rez": True})
@@ -105,8 +105,11 @@ def test_prop_spawn_script_url(client):
             client, ws, {"prop": "spinning-pedestal", "position": [0, 0, 0]}, len(prop.parts)
         )
     assert r.status_code == 200, r.text
-    urls = [c["properties"].get("script") for c in cmds if c["properties"].get("script")]
-    assert len(urls) == 1 and urls[0].endswith("/api/overte/scripts/spin.js/raw")
+    assert not [c for c in cmds if c["properties"].get("script")]
+    spinner = [c for c in cmds if "angularVelocity" in c["properties"]]
+    assert len(spinner) == 1
+    assert spinner[0]["properties"]["angularVelocity"] == {"x": 0, "y": 0.785, "z": 0}
+    assert spinner[0]["properties"]["angularDamping"] == 0
     raw = client.get("/api/overte/scripts/spin.js/raw")
     assert raw.status_code == 200
     assert "javascript" in raw.headers["content-type"]

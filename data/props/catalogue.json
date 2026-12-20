@@ -816,11 +816,6 @@
       0.4,
       0.01
      ],
-     "color": [
-      0.1,
-      0.1,
-      0.12
-     ],
      "properties": {
       "text": "Hello",
       "lineHeight": 0.2,
@@ -828,6 +823,11 @@
        "red": 255,
        "green": 255,
        "blue": 255
+      },
+      "backgroundColor": {
+       "red": 26,
+       "green": 26,
+       "blue": 31
       }
      }
     }
@@ -959,11 +959,6 @@
       0.7,
       0.01
      ],
-     "color": [
-      0.95,
-      0.9,
-      0.75
-     ],
      "properties": {
       "text": "Notice",
       "lineHeight": 0.15,
@@ -971,6 +966,11 @@
        "red": 30,
        "green": 30,
        "blue": 30
+      },
+      "backgroundColor": {
+       "red": 242,
+       "green": 230,
+       "blue": 191
       }
      }
     }
@@ -1363,8 +1363,7 @@
       0.5
      ],
      "properties": {
-      "shape": "Cylinder",
-      "name": "spawn-pad"
+      "shape": "Cylinder"
      }
     }
    ],
@@ -1426,7 +1425,7 @@
    "id": "spinning-pedestal",
    "name": "Spinning pedestal",
    "category": "showcase",
-   "description": "Pedestal with a cube that spins using the bundled spin.js entity script.",
+   "description": "Pedestal with a cube that spins slowly (about 7.5 rpm), driven by server-side angular velocity, so no script is needed.",
    "parts": [
     {
      "type": "Shape",
@@ -1466,7 +1465,14 @@
       0.3,
       0.3
      ],
-     "script": "spin.js"
+     "properties": {
+      "angularVelocity": {
+       "x": 0,
+       "y": 0.785,
+       "z": 0
+      },
+      "angularDamping": 0
+     }
     }
    ],
    "recolorable": true

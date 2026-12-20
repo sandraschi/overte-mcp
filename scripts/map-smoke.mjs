@@ -98,6 +98,7 @@ try {
   let nearbyDown = false;
   const updates = [];
   const spawns = [];
+  const dupSpawns = [];
   const unexpected = [];
   await page.route("**/api/**", async (route) => {
     const req = route.request();
@@ -122,6 +123,23 @@ try {
       return nearbyDown
         ? json(503, { detail: "bridge_not_connected: no Interface or headless bridge attached" })
         : json(200, { items: ENTITIES, count: ENTITIES.length });
+    if (p === "/api/overte/entity/box-1")
+      return json(200, {
+        properties: {
+          id: "box-1",
+          created: "2026-01-01T00:00:00Z",
+          type: "Shape",
+          shape: "Cylinder",
+          text: "hi",
+          backgroundColor: { red: 1, green: 2, blue: 3 },
+          dimensions: { x: 2, y: 1, z: 2 },
+          color: { red: 255, green: 0, blue: 0 },
+        },
+      });
+    if (p === "/api/overte/spawn") {
+      dupSpawns.push(req.postDataJSON());
+      return json(200, { entity_id: "dup-1" });
+    }
     if (p === "/api/overte/props") return json(200, PROPS);
     if (p === "/api/overte/update") {
       updates.push(req.postDataJSON());
@@ -176,6 +194,21 @@ try {
     (await page.locator("[data-testid=prop-search]").inputValue()) === "dddd",
   );
   await page.locator("[data-testid=prop-search]").fill("");
+
+  // 4b. Duplicate copies the fetched properties
+  await page.getByRole("button", { name: /Duplicate/ }).click();
+  await sleep(500);
+  const d = dupSpawns[0];
+  check(
+    "Duplicate spawns with fetched properties, +1 x, no id/created",
+    !!d &&
+      d.extra_properties?.shape === "Cylinder" &&
+      d.extra_properties?.text === "hi" &&
+      !("id" in d.extra_properties) &&
+      !("created" in d.extra_properties) &&
+      Math.abs(d.position[0] - 1) < 1e-6,
+    JSON.stringify(d),
+  );
 
   // 5. arm a prop, click the map
   await page.locator('[data-testid=prop-item][data-prop-id="bench"]').click();

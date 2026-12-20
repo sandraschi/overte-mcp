@@ -43,6 +43,9 @@ All notable changes to this project will be documented in this file. The format 
   `installed_content` (filename and a newer install time); otherwise 502. The restore response
   now carries `installed_content`. Ported from xrcraft.
 - Catalogue `ramp` description no longer claims parts only rotate about the vertical axis.
+- Map Duplicate copies all fetched properties (shape, text, light, particle fields, scripts) and respects the Permanent toggle; rotate buttons and Q/E are disabled for entities without a known rotation.
+- `spinning-pedestal` spins through server-side `angularVelocity` instead of a per-frame entity script; Text props use `backgroundColor` (the loader rejects `color` on Text parts); `spawn-pad` no longer overrides the request name.
+- REST `/api/tools`, `/api/capabilities` and `/api/v1/diagnostics` list all 23 tools.
 
 ### Not verified live
 - Every catalogue prop on Overte 2026.10.1 (especially ParticleEffect, Web, Light parts
