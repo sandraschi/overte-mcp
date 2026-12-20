@@ -525,7 +525,7 @@ $html = @"
 "@
 $htmlPath = Join-Path ([System.IO.Path]::GetTempPath()) "release-$RepoName-$Version.html"
 $html | Set-Content $htmlPath -Encoding utf8
-Start-Process $htmlPath
+try { Start-Process $htmlPath } catch { Write-Info "Summary page: $htmlPath" }
 
 Write-Host ''
 Write-Host "=== $RepoName $TagName done in ${TotalSecs}s ===" -ForegroundColor Green
