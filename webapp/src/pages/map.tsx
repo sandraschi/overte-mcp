@@ -27,6 +27,46 @@ const num = (v: string, fallback = 0) => {
   return Number.isFinite(n) ? n : fallback;
 };
 
+/** Number input that keeps raw text while typing and commits on blur or Enter. */
+function CommitInput({
+  value,
+  onCommit,
+  label,
+  className,
+  min,
+  max,
+}: {
+  value: number;
+  onCommit: (n: number) => void;
+  label: string;
+  className: string;
+  min?: number;
+  max?: number;
+}) {
+  const [raw, setRaw] = useState(String(value));
+  useEffect(() => setRaw(String(value)), [value]);
+  const commit = () => {
+    const n = Number(raw);
+    if (raw.trim() === "" || !Number.isFinite(n)) setRaw(String(value));
+    else onCommit(n);
+  };
+  return (
+    <input
+      type="number"
+      aria-label={label}
+      className={className}
+      min={min}
+      max={max}
+      value={raw}
+      onChange={(e) => setRaw(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") commit();
+      }}
+    />
+  );
+}
+
 const field =
   "bg-slate-900 border border-white/10 rounded-lg px-2 py-1 text-slate-200 text-sm w-20";
 
@@ -44,11 +84,14 @@ export function MapPage() {
   const [armedId, setArmedId] = useState<string | null>(null);
   const [yaw, setYaw] = useState(0);
   const [dropY, setDropY] = useState(0);
-  const [permanent, setPermanent] = useState(false);
+  const [permanent, setPermanent] = useState(true);
   const [overrides, setOverrides] = useState<Record<string, Override>>({});
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const inflight = useRef<Record<string, number>>({});
+  const latest = useRef<Record<string, Override>>({});
+  const selectedRef = useRef<MapEntity | null>(null);
+  const spawning = useRef(false);
   const fitted = useRef(false);
 
   const nearby = useQuery({
@@ -66,11 +109,16 @@ export function MapPage() {
   });
   const { refetch } = nearby;
 
-  const entities: MapEntity[] = (nearby.data ?? [])
+  const lastGood = useRef<MapEntity[] | undefined>(undefined);
+  if (nearby.data && !nearby.isPlaceholderData) lastGood.current = nearby.data;
+  const shownData = nearby.data ?? lastGood.current;
+
+  const entities: MapEntity[] = (shownData ?? [])
     .filter((e) => inSlice(e, yMin, yMax))
     .map((e) => (overrides[e.id] ? { ...e, ...overrides[e.id] } : e));
   const selected = entities.find((e) => e.id === selectedId) ?? null;
-  const stale = nearby.isError && nearby.data !== undefined;
+  selectedRef.current = selected;
+  const stale = nearby.isError && shownData !== undefined;
   const bannerText = actionError ?? (nearby.isError ? (nearby.error as Error).message : null);
 
   const fit = useCallback(
@@ -123,7 +171,9 @@ export function MapPage() {
     async (key: NudgeKey) => {
       if (!selected) return;
       const id = selected.id;
-      const next = nudge(selected, key, step);
+      // Base on the newest in-flight target so fast key repeat compounds.
+      const next = nudge({ ...selected, ...latest.current[id] }, key, step);
+      latest.current[id] = next;
       setActionError(null);
       setOverrides((o) => ({ ...o, [id]: next }));
       inflight.current[id] = (inflight.current[id] ?? 0) + 1;
@@ -139,6 +189,7 @@ export function MapPage() {
       } finally {
         inflight.current[id] -= 1;
         if (inflight.current[id] === 0) {
+          delete latest.current[id];
           setOverrides((o) => {
             const { [id]: _drop, ...rest } = o;
             return rest;
@@ -160,6 +211,7 @@ export function MapPage() {
       if (e.ctrlKey || e.metaKey || e.altKey || !shouldHandleKey(e.target)) return;
       const k = keyToNudge(e.key);
       if (!k) return;
+      if (!selectedRef.current) return;
       e.preventDefault();
       void doNudgeRef.current(k);
     };
@@ -214,7 +266,9 @@ export function MapPage() {
   const onGroundClick = async (p: { x: number; z: number }) => {
     setDrop(p);
     setSelectedId(null);
-    if (!armedId) return;
+    if (!armedId || spawning.current) return;
+    spawning.current = true;
+    setBusy(true);
     setActionError(null);
     try {
       const r = await mapApi<{ entity_ids: string[] }>("/api/overte/props/spawn", {
@@ -227,6 +281,9 @@ export function MapPage() {
       if (r.entity_ids?.[0]) setSelectedId(r.entity_ids[0]);
     } catch (e) {
       fail(e);
+    } finally {
+      spawning.current = false;
+      setBusy(false);
     }
   };
 
@@ -268,13 +325,11 @@ export function MapPage() {
       <div className="glass-panel flex flex-wrap items-end gap-4 text-sm text-slate-300">
         <label className="space-y-1">
           Centre X
-          <input
-            type="number"
-            aria-label="Centre X"
+          <CommitInput
+            label="Centre X"
             className={`${field} block`}
             value={centre.x}
-            onChange={(e) => {
-              const x = num(e.target.value);
+            onCommit={(x) => {
               setCentre((c) => ({ ...c, x }));
               setView((v) => ({ ...v, cx: x }));
             }}
@@ -282,13 +337,11 @@ export function MapPage() {
         </label>
         <label className="space-y-1">
           Centre Z
-          <input
-            type="number"
-            aria-label="Centre Z"
+          <CommitInput
+            label="Centre Z"
             className={`${field} block`}
             value={centre.z}
-            onChange={(e) => {
-              const z = num(e.target.value);
+            onCommit={(z) => {
               setCentre((c) => ({ ...c, z }));
               setView((v) => ({ ...v, cz: z }));
             }}
@@ -296,14 +349,13 @@ export function MapPage() {
         </label>
         <label className="space-y-1">
           Radius (max {MAX_RADIUS})
-          <input
-            type="number"
-            aria-label="Radius"
+          <CommitInput
+            label="Radius"
             className={`${field} block`}
             min={1}
             max={MAX_RADIUS}
             value={radius}
-            onChange={(e) => setRadius(Math.min(MAX_RADIUS, Math.max(1, num(e.target.value, 1))))}
+            onCommit={(n) => setRadius(Math.min(MAX_RADIUS, Math.max(1, n)))}
           />
         </label>
         <label className="space-y-1">
@@ -345,7 +397,7 @@ export function MapPage() {
           {paused ? "Resume" : "Pause"}
         </button>
         <span className="ml-auto font-mono">
-          {nearby.data ? `${entities.length}/${nearby.data.length} entities` : "…"}
+          {shownData ? `${entities.length}/${shownData.length} entities` : "…"}
           {drop ? ` · drop ${drop.x.toFixed(1)}, ${drop.z.toFixed(1)}` : ""}
         </span>
       </div>
@@ -364,7 +416,7 @@ export function MapPage() {
             armed={armedId !== null}
             stale={stale}
           />
-          {nearby.isError && !nearby.data && (
+          {nearby.isError && !shownData && (
             <div className="absolute inset-0 flex items-center justify-center text-sm text-slate-300 pointer-events-none">
               Map unavailable — no entity data yet.
             </div>
@@ -372,6 +424,7 @@ export function MapPage() {
         </div>
         <div className="lg:col-span-4 space-y-6">
           <ControllerPanel
+            key={selected?.id ?? "none"}
             entity={selected}
             step={step}
             onStep={setStep}

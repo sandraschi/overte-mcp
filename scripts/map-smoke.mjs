@@ -74,6 +74,11 @@ const killDev = () => {
   } catch {}
 };
 process.on("exit", killDev);
+for (const sig of ["SIGINT", "SIGTERM"])
+  process.on(sig, () => {
+    killDev();
+    process.exit(130);
+  });
 
 let browser;
 try {
@@ -189,6 +194,8 @@ try {
     !!s && s.prop === "bench" && Math.abs(s.position[0] - expX) < 0.5 && Math.abs(s.position[2] - expZ) < 0.5,
     `${JSON.stringify(s)} expected x=${expX.toFixed(2)} z=${expZ.toFixed(2)}`,
   );
+
+  check("prop spawn is permanent by default", spawns[0]?.permanent === true, JSON.stringify(spawns[0]));
 
   // 6. bridge goes down
   nearbyDown = true;
