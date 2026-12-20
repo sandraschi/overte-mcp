@@ -21,7 +21,7 @@ Companion to [llms.txt](llms.txt). Curated tool, env, run, architecture, and tro
 
 - **Purpose:** Spawn Box / Sphere / Web / Model entities in-world
 - **Input:** `name` (required), `type`, `position`, `scale`, optional `model_url`, `script_url`, `permanent`
-- `permanent: True` sets `lifetime: -1` so entity persists across domain-server restarts
+- `permanent: True` sets `lifetime: -1` explicitly. Script-created entities already default to `lifetime: -1` in Overte 2026.04.1 and 2026.10.1 (verified live 2026-12-04), so they persist either way; the flag just sets it explicitly
 - **Path:** Live FastAPI/bridge only; with no WS client the call fails with `bridge_not_connected` (never a simulated confirmation)
 - **Bridge:** Load `scripts/overte-mcp-bridge.js` in Overte Interface while backend listens on `11110`
 - **Example:** `overte_entity_spawn(name="Neko", type="Model", model_url="http://localhost:11110/models/Nekomimi-chan.glb", permanent=True)`

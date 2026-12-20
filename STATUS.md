@@ -152,7 +152,7 @@ would change behaviour, so it is left open below.
 | Tool | Status |
 |------|--------|
 | `overte_domain_status` | **Real & verified** (2026-07-30) — calls live domain-server at localhost:40100. `/nodes.json` returns `{"nodes":[...]}`, `/settings.json` returns full settings tree. |
-| `overte_entity_spawn` | **Real & verified** (2026-07-30) — spawned Box entity in-world via WebSocket bridge. Supports `permanent=True` for cross-restart persistence. Returns `source: "live"` with real entity UUID. |
+| `overte_entity_spawn` | **Real & verified** (2026-07-30) — spawned Box entity in-world via WebSocket bridge. `permanent=True` sets `lifetime=-1` explicitly; script-created entities already default to `lifetime=-1` in Overte 2026.04.1 and 2026.10.1 (verified live 2026-12-04), so they persist either way. Returns `source: "live"` with real entity UUID. |
 | `overte_script_inject` | **Verified live** (2026-07-30) — injected dance-script.js onto entity `{717ad8f1-...}` via WebSocket bridge. Entity bobs up/down + spins. |
 | `overte_bridge_status` / `overte_bridge_install` | **Verified live headless** (2026-12-04, after the content-settings fix). |
 | `overte_entity_update` / `delete` | **Verified live headless** (2026-12-04): edit visible on read-back, delete gone on read-back. |
