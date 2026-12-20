@@ -56,7 +56,7 @@ $utf8 = New-Object System.Text.UTF8Encoding($false)
 $defs = @(
     @{ Id = 'claude-desktop'; Label = 'Claude Desktop'; Dir = "$appData\Claude"; File = "$appData\Claude\claude_desktop_config.json"; Key = 'mcpServers'; Shape = 'std' },
     @{ Id = 'cursor'; Label = 'Cursor'; Dir = "$userHome\.cursor"; File = "$userHome\.cursor\mcp.json"; Key = 'mcpServers'; Shape = 'std' },
-    @{ Id = 'antigravity'; Label = 'Antigravity'; Dir = "$userHome\.gemini\antigravity"; File = "$userHome\.gemini\antigravity\mcp_config.json"; Key = 'mcpServers'; Shape = 'std' },
+    @{ Id = 'antigravity'; Label = 'Antigravity'; Dir = "$userHome\.gemini\config"; File = "$userHome\.gemini\config\mcp_config.json"; Key = 'mcpServers'; Shape = 'std' },
     @{ Id = 'windsurf'; Label = 'Windsurf'; Dir = "$userHome\.codeium\windsurf"; File = "$userHome\.codeium\windsurf\mcp_config.json"; Key = 'mcpServers'; Shape = 'std' },
     @{ Id = 'opencode'; Label = 'OpenCode'; Dir = "$userHome\.config\opencode"; File = "$userHome\.config\opencode\opencode.json"; Key = 'mcp'; Shape = 'opencode' }
 )
