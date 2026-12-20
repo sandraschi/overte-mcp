@@ -102,6 +102,16 @@ function Assert-Exit {
     if ($Code -ne 0) { Write-Fail "$Step exited with code $Code" $Hint $Fix }
 }
 
+# Run a native command for its exit code only. Under Windows PowerShell 5.1 with
+# $ErrorActionPreference = 'Stop', redirecting a native command's stderr (*> $null) turns its
+# first stderr line into a terminating NativeCommandError, so "gh release view" of a free tag
+# killed the preflight instead of setting $LASTEXITCODE. 'Continue' here is function-local.
+function Invoke-Quiet {
+    param([scriptblock]$Command)
+    $ErrorActionPreference = 'Continue'
+    & $Command *> $null
+}
+
 function Start-Phase { param([string]$Name) $script:_phaseStart = [datetime]::Now }
 function End-Phase {
     param([string]$Name)
@@ -181,7 +191,7 @@ if (-not $SkipUpload) {
     if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
         Write-Fail 'gh CLI not found' 'Needed to create the release.' 'winget install --id GitHub.cli; gh auth login'
     }
-    gh auth status *> $null
+    Invoke-Quiet { gh auth status }
     Assert-Exit $LASTEXITCODE 'gh auth status' 'gh is not logged in.' 'gh auth login'
     Write-Ok 'gh authenticated'
 }
@@ -212,7 +222,7 @@ if (-not $SkipUpload) {
     if (git -C $RepoRoot ls-remote --tags origin "refs/tags/$TagName") {
         Write-Fail "Tag $TagName exists on origin" 'This version was already released.' 'Bump the version in all four files'
     }
-    gh release view $TagName --repo $GitHubRepo *> $null
+    Invoke-Quiet { gh release view $TagName --repo $GitHubRepo }
     if ($LASTEXITCODE -eq 0) {
         Write-Fail "A GitHub release $TagName already exists (maybe a draft from a failed run)" '' `
             "Delete it if it is a leftover draft: gh release delete $TagName --repo $GitHubRepo"
@@ -415,7 +425,7 @@ if (-not $SkipSidecar -and -not $SkipNsis) {
             # A PyInstaller one-file exe is a bootloader parent plus the real server as its child,
             # so stopping only $proc can leave the server holding the port. Kill the tree, then
             # sweep anything of that name this run started.
-            if ($env:OS -eq 'Windows_NT') { taskkill /PID $proc.Id /T /F *> $null }
+            if ($env:OS -eq 'Windows_NT') { Invoke-Quiet { taskkill /PID $proc.Id /T /F } }
             Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
             # Names compared without .exe (pwsh on Linux, used to test this, keeps it).
             $sweepName = $BackendExeName -replace '\.exe$', ''
