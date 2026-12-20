@@ -12,6 +12,7 @@ Run: uv run python tests/bridge_harness/run_harness.py   (needs node >= 22 on PA
 from __future__ import annotations
 
 import os
+import socket
 import subprocess
 import sys
 import time
@@ -46,6 +47,11 @@ def drive() -> None:
         if st["connected"] and st["bridge"] and st["bridge"].get("mode"):
             break
         time.sleep(0.5)
+    ck(
+        "no real domain: installed is null",
+        "installed" in st and st["installed"] is None,
+        st.get("installed", "missing"),
+    )
     ck(
         "hello received, agent mode, can_rez",
         bool(st.get("bridge"))
@@ -125,8 +131,22 @@ def drive() -> None:
     ck("deleted entity reads as not found", r.status_code == 400 and "not found" in r.text, body(r))
 
 
+def _unused_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
 def main() -> int:
-    env = dict(os.environ, PYTHONPATH=str(REPO / "src"), MCP_PORT=str(PORT))
+    # Point the domain admin API at a port nothing listens on, so the backend never talks to
+    # a real Overte domain that happens to run on this machine (e.g. for `installed`).
+    env = dict(
+        os.environ,
+        PYTHONPATH=str(REPO / "src"),
+        MCP_PORT=str(PORT),
+        OVERTE_DOMAIN_HOST="127.0.0.1",
+        OVERTE_DOMAIN_ADMIN_PORT=str(_unused_port()),
+    )
     backend = subprocess.Popen(
         [
             sys.executable,

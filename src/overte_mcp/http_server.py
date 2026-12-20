@@ -1343,24 +1343,38 @@ async def restore_backup(name: str):
         "models": _MODELS_DEPOT,
         "textures": _TEXTURES_DEPOT,
     }
-    restored = 0
     with zipfile.ZipFile(backup_path, "r") as zf:
-        if any(m.startswith("scripts/") for m in zf.namelist()):
-            _require_writable_scripts_depot()
+        # Plan every write first: one member outside its depot ("scripts/../../x",
+        # "scripts//abs/path") refuses the whole restore before anything is written.
+        plan: list[tuple[str, Path]] = []
+        entities_member: str | None = None
         for member in zf.namelist():
             if member == "tracked_entities.json":
-                global _tracked_entities
-                _tracked_entities = json.loads(zf.read(member))
+                entities_member = member
                 continue
             prefix, _, rel = member.partition("/")
             target_depot = depot_by_prefix.get(prefix)
-            if not target_depot or not rel:
+            if not target_depot or not rel or member.endswith("/"):
                 continue
-            target_path = target_depot / rel
+            root = target_depot.resolve()
+            target_path = (root / rel).resolve()
+            if not target_path.is_relative_to(root) or target_path == root:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"backup member {member!r} points outside the {prefix} depot; nothing restored",
+                )
+            plan.append((member, target_path))
+        if any(m.startswith("scripts/") for m, _ in plan):
+            _require_writable_scripts_depot()
+
+        for member, target_path in plan:
             with _depot_write(member):
                 target_path.parent.mkdir(parents=True, exist_ok=True)
                 target_path.write_bytes(zf.read(member))
-            restored += 1
+        if entities_member is not None:
+            global _tracked_entities
+            _tracked_entities = json.loads(zf.read(entities_member))
+        restored = len(plan)
 
     _log("backup", "INFO", f"Restored backup: {name} ({restored} files)")
     return {"status": "success", "name": name, "files_restored": restored}
@@ -1903,12 +1917,40 @@ async def get_bridge_status():
     }
 
 
+# `installed` costs a domain admin round trip, and the dashboard polls every 5 s: cache it
+# for 10 s and bound each lookup to 2.5 s in total. Install/uninstall clear the cache.
+_INSTALLED_TTL_S = 10.0
+_INSTALLED_LOOKUP_TIMEOUT_S = 2.5
+_INSTALLED_HTTPX_TIMEOUT = httpx.Timeout(2.5, connect=1.0)
+_installed_cache: dict[str, tuple[float, bool | None]] = {}
+
+
+def _invalidate_installed_cache() -> None:
+    _installed_cache.clear()
+
+
 async def _bridge_installed(url: str) -> bool | None:
-    """True if a persistent-script row has the bridge URL (same match as install/uninstall)."""
+    """True if a persistent-script row has the bridge URL (same match as install/uninstall);
+    None when the domain admin API cannot be read. Cached for _INSTALLED_TTL_S."""
+    now = time.monotonic()
+    hit = _installed_cache.get(url)
+    if hit is not None and now - hit[0] < _INSTALLED_TTL_S:
+        return hit[1]
+    value = await _lookup_bridge_installed(url)
+    _installed_cache[url] = (now, value)
+    return value
+
+
+async def _lookup_bridge_installed(url: str) -> bool | None:
+    async def read() -> list[dict[str, Any]]:
+        async with httpx.AsyncClient(
+            timeout=_INSTALLED_HTTPX_TIMEOUT, auth=_domain_admin_auth()
+        ) as client:
+            return _script_rows(await _read_domain_settings(client))
+
     try:
-        async with httpx.AsyncClient(timeout=3.0, auth=_domain_admin_auth()) as client:
-            rows = _script_rows(await _read_domain_settings(client))
-    except Exception:  # unreachable, 401 (HTTPException), 5xx, odd JSON: unknown
+        rows = await asyncio.wait_for(read(), _INSTALLED_LOOKUP_TIMEOUT_S)
+    except Exception:  # unreachable, timeout, 401 (HTTPException), 5xx, odd JSON: unknown
         return None
     return any(r.get("url") == url for r in rows)
 
@@ -1975,6 +2017,13 @@ async def install_bridge(data: dict | None = None):
     """Register the bridge as a domain persistent script so an assignment client runs it
     headless. Idempotent. The domain-server restarts itself to apply the change; a running
     assignment-client then picks up the agent assignment and the bridge connects back here."""
+    try:
+        return await _install_bridge(data)
+    finally:
+        _invalidate_installed_cache()  # the next status read asks the domain again
+
+
+async def _install_bridge(data: dict | None) -> dict[str, Any]:
     url = (data or {}).get("script_url") or _bridge_script_url()
     try:
         async with httpx.AsyncClient(timeout=10.0, auth=_domain_admin_auth()) as client:
@@ -2014,6 +2063,13 @@ async def install_bridge(data: dict | None = None):
 @app.post("/api/overte/bridge/uninstall")
 async def uninstall_bridge(data: dict | None = None):
     """Remove the bridge from the domain's persistent scripts. Idempotent."""
+    try:
+        return await _uninstall_bridge(data)
+    finally:
+        _invalidate_installed_cache()  # the next status read asks the domain again
+
+
+async def _uninstall_bridge(data: dict | None) -> dict[str, Any]:
     url = (data or {}).get("script_url") or _bridge_script_url()
     try:
         async with httpx.AsyncClient(timeout=10.0, auth=_domain_admin_auth()) as client:

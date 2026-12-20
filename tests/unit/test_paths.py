@@ -90,3 +90,31 @@ def test_wheel_ships_catalogue_scripts_and_bridge(tmp_path):
         "overte_mcp/_data/bridge/overte-mcp-bridge.js",
     ):
         assert want in names, f"{want} missing from {wheel.name}"
+
+
+@pytest.mark.slow
+@pytest.mark.skipif(shutil.which("uv") is None, reason="uv not on PATH")
+def test_wheel_leaves_out_gitignored_e2e_scripts(tmp_path):
+    """data/scripts/_e2e-* are leftovers of live e2e runs (gitignored): never ship them."""
+    src = tmp_path / "src-tree"
+    for rel in ("pyproject.toml", "README.md", "LICENSE"):
+        if (REPO / rel).exists():
+            (src / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(REPO / rel, src / rel)
+    shutil.copytree(REPO / "src", src / "src", ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copytree(REPO / "data" / "props", src / "data" / "props")
+    shutil.copytree(REPO / "data" / "scripts", src / "data" / "scripts")
+    (src / "scripts").mkdir()
+    shutil.copy2(REPO / "scripts" / "overte-mcp-bridge.js", src / "scripts")
+    (src / "data" / "scripts" / "_e2e-leftover.js").write_text("// e2e")
+    out = tmp_path / "dist"
+    subprocess.run(
+        ["uv", "build", "--wheel", "--out-dir", str(out)],
+        cwd=src,
+        check=True,
+        capture_output=True,
+        timeout=300,
+    )
+    names = zipfile.ZipFile(next(out.glob("*.whl"))).namelist()
+    assert "overte_mcp/_data/scripts/spin.js" in names
+    assert not [n for n in names if "_e2e-" in n]
