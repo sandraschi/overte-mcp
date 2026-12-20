@@ -35,8 +35,12 @@ smoke:
     Set-Location '{{justfile_directory()}}'; node scripts/map-smoke.mjs
     Set-Location '{{justfile_directory()}}'; node scripts/dashboard-smoke.mjs
 
-# Ruff + Biome lint
-lint:
+# Pyright typecheck (same command as CI)
+typecheck:
+    Set-Location '{{justfile_directory()}}'; uv run pyright src/
+
+# Ruff + Pyright + Biome lint
+lint: typecheck
     Set-Location '{{justfile_directory()}}'; uv run ruff check src/ tests/
     Set-Location '{{justfile_directory()}}\webapp'; bunx biome check src
 
@@ -46,10 +50,9 @@ fmt:
     Set-Location '{{justfile_directory()}}\webapp'; bunx biome check --write src
 
 # All gates in one go (lint + format-check + typecheck + tests)
-gates-green:
+gates-green: typecheck
     Set-Location '{{justfile_directory()}}'; uv run ruff check src/ tests/
     Set-Location '{{justfile_directory()}}'; uv run ruff format src/ tests/ --check
-    Set-Location '{{justfile_directory()}}'; uv run pyright src/
     Set-Location '{{justfile_directory()}}'; uv run pytest -q
 
 # Bundle for Claude Desktop (pack from mcpb/ via fleet shim)
@@ -69,8 +72,8 @@ cua-webapp-test:
     powershell.exe -NoProfile -File "{{justfile_directory()}}/scripts/just/cua-webapp-test.ps1"
 
 
-# Pre-commit hook (ruff + biome)
-precommit:
+# Pre-commit hook (ruff + pyright + biome)
+precommit: typecheck
     uv run ruff check src/ tests/
     Set-Location '{{justfile_directory()}}\webapp'; bunx biome check src
 
