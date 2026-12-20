@@ -59,6 +59,7 @@ def drive() -> None:
     ck("update", r.status_code == 200, body(r))
     r = httpx.post(f"{API}/api/overte/nearby", json={"position": [4, 1.5, -3], "radius": 3}, timeout=10)
     ck("nearby finds it", r.status_code == 200 and eid in [i["id"] for i in r.json()["items"]], body(r))
+    ck("nearby returns rotation", "rotation" in next(i for i in r.json()["items"] if i["id"] == eid), body(r))
     r = httpx.post(f"{API}/api/overte/nearby", json={"position": [500, 0, 0], "radius": 5}, timeout=10)
     ck("nearby discovers an entity outside the standing view (EntityViewer re-query)",
        r.status_code == 200 and "{external}" in [i["id"] for i in r.json()["items"]], body(r))
