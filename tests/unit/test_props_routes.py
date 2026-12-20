@@ -82,7 +82,9 @@ def test_prop_spawn_places_and_rotates_parts(client):
         assert p["position"]["x"] == pytest.approx(10 + ox)
         assert p["position"]["y"] == pytest.approx(oy)
         assert p["position"]["z"] == pytest.approx(5 + oz)
-        assert abs(p["rotation"]["y"]) == pytest.approx(SQ, abs=1e-4) or part.yaw != 0
+        exp = props_routes.part_rotation(90, part)
+        rot = (p["rotation"]["x"], p["rotation"]["y"], p["rotation"]["z"], p["rotation"]["w"])
+        assert rot == pytest.approx(exp)
     assert cmds[0]["properties"]["name"] == "Bench #0"
 
 
@@ -187,3 +189,58 @@ def test_prop_spawn_color_only_when_recolorable(client):
         )
     assert r.status_code == 200, r.text
     assert cmds[0]["properties"]["color"] == {"red": 255, "green": 0, "blue": 0}
+
+
+def test_prop_spawn_non_recolorable_keeps_part_color(client):
+    prop = _prop("mirror")
+    assert not prop.recolorable
+    with client.websocket_connect(WS) as ws:
+        ws.send_json({"type": "hello", "mode": "agent", "can_rez": True})
+        _wait_modes(client, {"agent"})
+        r, cmds = _spawn_all(
+            client, ws, {"prop": "mirror", "position": [0, 0, 0], "color": [1, 0, 0]}, 1
+        )
+    assert r.status_code == 200, r.text
+    assert cmds[0]["properties"]["color"] != {"red": 255, "green": 0, "blue": 0}
+    assert cmds[0]["properties"]["color"]["red"] == round(prop.parts[0].color[0] * 255)
+
+
+def test_prop_spawn_color_out_of_range(client):
+    with client.websocket_connect(WS) as ws:
+        ws.send_json({"type": "hello", "mode": "agent", "can_rez": True})
+        _wait_modes(client, {"agent"})
+        r = client.post(
+            "/api/overte/props/spawn",
+            json={"prop": "bench", "position": [0, 0, 0], "color": [2, 0, 0]},
+        )
+    assert r.status_code == 400
+
+
+def test_prop_spawn_rollback_lists_orphans_when_undo_fails(client):
+    with client.websocket_connect(WS) as ws:
+        ws.send_json({"type": "hello", "mode": "agent", "can_rez": True})
+        _wait_modes(client, {"agent"})
+        t, out = _in_thread(
+            lambda: client.post(
+                "/api/overte/props/spawn", json={"prop": "bench", "position": [0, 0, 0]}
+            )
+        )
+        _answer(ws, entity_id="{a}")
+        cmd = ws.receive_json()
+        ws.send_json({"request_id": cmd["request_id"], "status": "error", "message": "boom"})
+        cmd = ws.receive_json()
+        ws.send_json({"request_id": cmd["request_id"], "status": "error", "message": "nope"})
+        t.join(10)
+    detail = out["r"].json()["detail"]
+    assert out["r"].status_code == 400
+    assert "orphaned" in detail and "{a}" in detail and "Rolled back" not in detail
+
+
+@pytest.mark.parametrize("path", ["/raw", ""])
+@pytest.mark.parametrize(
+    "name", ["..%5C..%5Csecret.js", "..%2Fsecret.js", "..", "a%5Cb.js", "x.txt"]
+)
+def test_script_routes_reject_traversal(client, path, name):
+    r = client.get(f"/api/overte/scripts/{name}{path}")
+    assert r.status_code in (400, 404)
+    assert client.get(f"/api/overte/scripts/spin.js{path}").status_code == 200

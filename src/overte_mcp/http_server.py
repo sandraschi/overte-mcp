@@ -7,6 +7,7 @@ import json
 import logging
 import math
 import os
+import re
 import shutil
 import subprocess
 import time
@@ -819,21 +820,31 @@ async def list_scripts():
     return {"scripts": result, "count": len(result)}
 
 
+_SCRIPT_NAME_RE = re.compile(r"^[\w.-]+\.js$")
+
+
+def _depot_script_path(name: str) -> Path:
+    """Resolve a depot .js file by name. 404 for anything that is not a plain file name that
+    lives directly in the depot (no separators, no '..', no escaping via backslashes)."""
+    if not _SCRIPT_NAME_RE.fullmatch(name) or ".." in name:
+        raise HTTPException(status_code=404, detail="Script not found")
+    sp = (_SCRIPTS_DEPOT / name).resolve()
+    if sp.parent != _SCRIPTS_DEPOT.resolve() or not sp.is_file():
+        raise HTTPException(status_code=404, detail="Script not found")
+    return sp
+
+
 @app.get("/api/overte/scripts/{name}/raw", response_class=PlainTextResponse)
 async def get_script_raw(name: str):
     """A depot script as plain JavaScript, so the domain can load it by URL (props use this)."""
-    sp = _SCRIPTS_DEPOT / name
-    if "/" in name or not name.endswith(".js") or not sp.is_file():
-        raise HTTPException(status_code=404, detail="Script not found")
+    sp = _depot_script_path(name)
     return PlainTextResponse(sp.read_text(encoding="utf-8"), media_type="application/javascript")
 
 
 @app.get("/api/overte/scripts/{name}")
 async def get_script(name: str):
     """Get a script's content by name."""
-    sp = _SCRIPTS_DEPOT / name
-    if not sp.exists() or not sp.name.endswith(".js"):
-        raise HTTPException(status_code=404, detail="Script not found")
+    sp = _depot_script_path(name)
     manifest = _load_script_manifest()
     meta = next((s for s in manifest if s["name"] == name), {})
     return {

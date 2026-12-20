@@ -141,21 +141,18 @@ async def spawn_prop(req: PropSpawnInput) -> dict[str, Any]:
     base = await _resolve_base(req)
 
     entity_ids: list[str] = []
+    failure: str | None = None
     for i, part in enumerate(prop.parts):
         properties = part_properties(prop, part, i, base, req)
-        res = await _send_ws_command("spawn", {"properties": properties})
-        if not res or res.get("status") != "success":
-            msg = res.get("message", "spawn failed") if res else "WebSocket timeout/error."
-            for eid in entity_ids:
-                undo = await _send_ws_command("delete", {"entity_id": eid})
-                if not undo or undo.get("status") != "success":
-                    logger.warning("prop rollback: could not delete %s", eid)
-                _tracked_entities.pop(eid, None)
-            raise HTTPException(
-                status_code=400,
-                detail=f"Prop {prop.id} part {i} ({part.type}) failed: {msg}. "
-                f"Rolled back {len(entity_ids)} spawned part(s).",
-            )
+        try:
+            res = await _send_ws_command("spawn", {"properties": properties})
+            if not res or res.get("status") != "success":
+                msg = res.get("message", "spawn failed") if res else "WebSocket timeout/error."
+                failure = f"Prop {prop.id} part {i} ({part.type}) failed: {msg}."
+        except Exception as e:  # bridge dropped mid-spawn: still roll back
+            failure = f"Prop {prop.id} part {i} ({part.type}) failed: {e}."
+        if failure:
+            break
         eid = res.get("entity_id", "")
         entity_ids.append(eid)
         _tracked_entities[eid] = {
@@ -165,6 +162,24 @@ async def spawn_prop(req: PropSpawnInput) -> dict[str, Any]:
             "position": list(properties["position"].values()),
             "created_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         }
+
+    if failure:
+        orphaned: list[str] = []
+        for eid in entity_ids:
+            try:
+                undo = await _send_ws_command("delete", {"entity_id": eid})
+                ok = bool(undo) and undo.get("status") == "success"
+            except Exception:
+                ok = False
+            if ok:
+                _tracked_entities.pop(eid, None)
+            else:
+                orphaned.append(eid)
+        if orphaned:
+            failure += f" Rollback incomplete, orphaned entities: {orphaned}."
+        else:
+            failure += f" Rolled back {len(entity_ids)} spawned part(s)."
+        raise HTTPException(status_code=400, detail=failure)
 
     n = len(prop.parts)
     return {
