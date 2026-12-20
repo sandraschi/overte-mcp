@@ -11,7 +11,7 @@ import re
 import shutil
 import subprocess
 import time
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, contextmanager
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -19,11 +19,15 @@ from urllib.parse import urlsplit
 import httpx
 import uvicorn
 from fastapi import FastAPI, HTTPException, Request, UploadFile, WebSocket, WebSocketDisconnect
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, PlainTextResponse, StreamingResponse
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
+from . import __version__
 from . import domain_admin as _da
+from . import paths as _paths
 from .bridge_hub import hub
 from .models import (
     DomainStatusInput,
@@ -86,7 +90,7 @@ _STARTED = datetime.datetime.now(datetime.timezone.utc)
 
 def _git_sha() -> str:
     try:
-        repo = Path(__file__).resolve().parents[2]
+        repo = _paths.REPO_ROOT
         return (
             subprocess.run(
                 ["git", "-C", str(repo), "rev-parse", "--short", "HEAD"],
@@ -118,8 +122,29 @@ async def _lifespan(_app):
 app = FastAPI(
     title="Overte MCP REST Server",
     description="HTTP REST interface complementing standard Stdio MCP",
-    version="0.2.2",
+    version=__version__,
 )
+
+
+def _json_safe(v: Any) -> Any:
+    """NaN/Infinity are not valid JSON: echo them back as strings."""
+    if isinstance(v, float) and not math.isfinite(v):
+        return str(v)
+    if isinstance(v, dict):
+        return {k: _json_safe(x) for k, x in v.items()}
+    if isinstance(v, list | tuple):
+        return [_json_safe(x) for x in v]
+    return v
+
+
+@app.exception_handler(RequestValidationError)
+async def _validation_error(_request: Request, exc: RequestValidationError) -> JSONResponse:
+    """FastAPI's default 422, except that a rejected NaN/Infinity input does not crash the
+    response encoder (Python's JSON parser accepts those literals)."""
+    return JSONResponse(
+        status_code=422, content={"detail": _json_safe(jsonable_encoder(exc.errors()))}
+    )
+
 
 # Enable CORS for frontend dashboard connection per CORS_STANDARD.md
 _cors_origins = [
@@ -156,7 +181,7 @@ async def health_check():
     return {
         "status": "ok",
         "server": "overte-mcp",
-        "version": "0.2.2",
+        "version": __version__,
         "git_sha": GIT_SHA,
         "started_at": _STARTED.isoformat(),
         "uptime_seconds": int(uptime),
@@ -405,7 +430,7 @@ async def diagnostics():
     return {
         "status": "ok",
         "server": "overte-mcp",
-        "version": "0.2.2",
+        "version": __version__,
         "uptime_seconds": int(uptime),
         "tool_count": 23,
         "tools": [
@@ -443,7 +468,7 @@ async def capabilities():
     """Standard fleet capabilities shape for webapp discovery."""
     return {
         "server": "overte-mcp",
-        "version": "0.2.2",
+        "version": __version__,
         "tools": [
             "overte_domain_status",
             "overte_bridge_status",
@@ -891,9 +916,31 @@ async def websocket_endpoint(websocket: WebSocket):
         hub.detach(websocket)
 
 
-# Scripts depot root - entity scripts stored under data/scripts/
-_SCRIPTS_DEPOT = Path(__file__).resolve().parent.parent.parent / "data" / "scripts"
+# Scripts depot root - entity scripts stored under data/scripts/ (or the read-only packaged
+# copy in a wheel install, see paths.py).
+_SCRIPTS_DEPOT = _paths.shipped_dir("scripts")
 _SCRIPTS_MANIFEST_PATH = _SCRIPTS_DEPOT / "manifest.json"
+
+
+def _require_writable_scripts_depot() -> None:
+    """409 instead of writing into site-packages: the packaged depot is read-only shipped data."""
+    if _paths.is_packaged(_SCRIPTS_DEPOT):
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                f"scripts depot is the read-only packaged copy ({_SCRIPTS_DEPOT}); "
+                "run overte-mcp from a repo checkout to add, edit or delete scripts"
+            ),
+        )
+
+
+@contextmanager
+def _depot_write(what: str):
+    """Turn a filesystem error during a depot write into a clear 500 instead of a crash."""
+    try:
+        yield
+    except OSError as e:
+        raise HTTPException(status_code=500, detail=f"cannot write {what}: {e}") from e
 
 
 def _load_script_manifest() -> list[dict]:
@@ -972,20 +1019,22 @@ async def create_script(data: dict):
         name += ".js"
     if not name or not content:
         raise HTTPException(status_code=400, detail="name and content required")
+    _require_writable_scripts_depot()
     sp = _SCRIPTS_DEPOT / name
     if sp.exists():
         raise HTTPException(status_code=409, detail="Script already exists")
-    _SCRIPTS_DEPOT.mkdir(parents=True, exist_ok=True)
-    sp.write_text(content, encoding="utf-8")
-    manifest = _load_script_manifest()
-    manifest.append(
-        {
-            "name": name,
-            "description": data.get("description", ""),
-            "category": data.get("category", "uncategorized"),
-        }
-    )
-    _save_script_manifest(manifest)
+    with _depot_write(f"script {name}"):
+        _SCRIPTS_DEPOT.mkdir(parents=True, exist_ok=True)
+        sp.write_text(content, encoding="utf-8")
+        manifest = _load_script_manifest()
+        manifest.append(
+            {
+                "name": name,
+                "description": data.get("description", ""),
+                "category": data.get("category", "uncategorized"),
+            }
+        )
+        _save_script_manifest(manifest)
     _log("scripts", "INFO", f"Created script: {name}")
     return {"status": "success", "name": name}
 
@@ -996,20 +1045,22 @@ async def update_script(data: dict):
     name = data.get("name", "").strip()
     if not name.endswith(".js"):
         name += ".js"
+    _require_writable_scripts_depot()
     sp = _SCRIPTS_DEPOT / name
     if not sp.exists():
         raise HTTPException(status_code=404, detail="Script not found")
-    if "content" in data:
-        sp.write_text(data["content"], encoding="utf-8")
-    manifest = _load_script_manifest()
-    for s in manifest:
-        if s["name"] == name:
-            if "description" in data:
-                s["description"] = data["description"]
-            if "category" in data:
-                s["category"] = data["category"]
-            break
-    _save_script_manifest(manifest)
+    with _depot_write(f"script {name}"):
+        if "content" in data:
+            sp.write_text(data["content"], encoding="utf-8")
+        manifest = _load_script_manifest()
+        for s in manifest:
+            if s["name"] == name:
+                if "description" in data:
+                    s["description"] = data["description"]
+                if "category" in data:
+                    s["category"] = data["category"]
+                break
+        _save_script_manifest(manifest)
     _log("scripts", "INFO", f"Updated script: {name}")
     return {"status": "success", "name": name}
 
@@ -1017,12 +1068,14 @@ async def update_script(data: dict):
 @app.delete("/api/overte/scripts/{name}")
 async def delete_script(name: str):
     """Delete a script and remove it from the manifest."""
+    _require_writable_scripts_depot()
     sp = _SCRIPTS_DEPOT / name
-    if sp.exists():
-        sp.unlink()
-    manifest = _load_script_manifest()
-    manifest = [s for s in manifest if s["name"] != name]
-    _save_script_manifest(manifest)
+    with _depot_write(f"script {name}"):
+        if sp.exists():
+            sp.unlink()
+        manifest = _load_script_manifest()
+        manifest = [s for s in manifest if s["name"] != name]
+        _save_script_manifest(manifest)
     _log("scripts", "INFO", f"Deleted script: {name}")
     return {"status": "success", "name": name}
 
@@ -1032,11 +1085,11 @@ async def delete_script(name: str):
 # the scripts depot above, adapted for uploads instead of inline text content)
 # ---------------------------------------------------------------------------
 
-_MODELS_DEPOT = Path(__file__).resolve().parent.parent.parent / "models"
+_MODELS_DEPOT = _paths.REPO_ROOT / "models"
 _MODELS_MANIFEST_PATH = _MODELS_DEPOT / "manifest.json"
 _MODEL_EXTENSIONS = {".glb", ".gltf", ".fbx", ".obj"}
 
-_TEXTURES_DEPOT = Path(__file__).resolve().parent.parent.parent / "data" / "textures"
+_TEXTURES_DEPOT = _paths.REPO_DATA_DIR / "textures"
 _TEXTURES_MANIFEST_PATH = _TEXTURES_DEPOT / "manifest.json"
 _TEXTURE_EXTENSIONS = {".png", ".jpg", ".jpeg"}  # per apidocs.overte.org - KTX unconfirmed
 
@@ -1220,7 +1273,7 @@ _register_binary_depot(
 # Backup: zip snapshots of the scripts/models/textures depots + tracked entities.
 # ---------------------------------------------------------------------------
 
-_BACKUPS_DIR = Path(__file__).resolve().parent.parent.parent / "data" / "backups"
+_BACKUPS_DIR = _paths.REPO_DATA_DIR / "backups"
 
 
 @app.post("/api/overte/backup")
@@ -1292,6 +1345,8 @@ async def restore_backup(name: str):
     }
     restored = 0
     with zipfile.ZipFile(backup_path, "r") as zf:
+        if any(m.startswith("scripts/") for m in zf.namelist()):
+            _require_writable_scripts_depot()
         for member in zf.namelist():
             if member == "tracked_entities.json":
                 global _tracked_entities
@@ -1302,8 +1357,9 @@ async def restore_backup(name: str):
             if not target_depot or not rel:
                 continue
             target_path = target_depot / rel
-            target_path.parent.mkdir(parents=True, exist_ok=True)
-            target_path.write_bytes(zf.read(member))
+            with _depot_write(member):
+                target_path.parent.mkdir(parents=True, exist_ok=True)
+                target_path.write_bytes(zf.read(member))
             restored += 1
 
     _log("backup", "INFO", f"Restored backup: {name} ({restored} files)")
@@ -1790,7 +1846,7 @@ async def post_script_inject(request: ScriptInjectInput):
 # Headless bridge: serve the bridge script and register it as a domain persistent script
 # ---------------------------------------------------------------------------
 
-_BRIDGE_FILE = Path(__file__).resolve().parent.parent.parent / "scripts" / "overte-mcp-bridge.js"
+_BRIDGE_FILE = _paths.bridge_file()
 _BRIDGE_ROUTE = "/bridge/overte-mcp-bridge.js"
 _BRIDGE_WS_PLACEHOLDER = "ws://localhost:11110/api/overte/ws"
 
@@ -1833,8 +1889,28 @@ async def get_bridge_script(request: Request):
 
 @app.get("/api/overte/bridge")
 async def get_bridge_status():
-    """Is a bridge connected, and in which mode (agent = headless, interface = desktop)."""
-    return {"status": "success", **hub.status(), "script_url": _bridge_script_url()}
+    """Is a bridge connected, and in which mode (agent = headless, interface = desktop).
+
+    `installed` says whether the bridge is registered as a domain persistent script:
+    true/false from the domain's content settings, null when the admin API cannot be read
+    (domain down, 401, error). A missing domain never makes this route fail."""
+    url = _bridge_script_url()
+    return {
+        "status": "success",
+        **hub.status(),
+        "script_url": url,
+        "installed": await _bridge_installed(url),
+    }
+
+
+async def _bridge_installed(url: str) -> bool | None:
+    """True if a persistent-script row has the bridge URL (same match as install/uninstall)."""
+    try:
+        async with httpx.AsyncClient(timeout=3.0, auth=_domain_admin_auth()) as client:
+            rows = _script_rows(await _read_domain_settings(client))
+    except Exception:  # unreachable, 401 (HTTPException), 5xx, odd JSON: unknown
+        return None
+    return any(r.get("url") == url for r in rows)
 
 
 # Persistent scripts are a *content* setting (describe-settings marks them
@@ -1966,7 +2042,10 @@ async def uninstall_bridge(data: dict | None = None):
 # passive mount with no manifest/CRUD; superseded, not duplicated.
 
 # Serve entity scripts from the depot
-_SCRIPTS_DEPOT.mkdir(parents=True, exist_ok=True)
+try:
+    _SCRIPTS_DEPOT.mkdir(parents=True, exist_ok=True)
+except OSError:
+    pass  # read-only packaged copy: it exists, and StaticFiles only reads
 app.mount("/scripts", StaticFiles(directory=str(_SCRIPTS_DEPOT)), name="scripts")
 _log("http_server", "INFO", f"Scripts served from {_SCRIPTS_DEPOT}")
 

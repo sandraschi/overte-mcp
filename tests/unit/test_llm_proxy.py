@@ -55,7 +55,11 @@ def test_llm_chat_unreachable_is_502_not_invented():
     with _client() as c:
         r = c.post(
             "/api/llm/chat",
-            json={"provider": "ollama", "model": "qwen3:8b", "messages": [{"role": "user", "content": "hi"}]},
+            json={
+                "provider": "ollama",
+                "model": "qwen3:8b",
+                "messages": [{"role": "user", "content": "hi"}],
+            },
         )
     assert r.status_code == 502
     assert "unreachable" in r.json()["detail"]
@@ -83,7 +87,11 @@ def test_llm_stream_relay_errors_honestly():
     with _client() as c:
         r = c.post(
             "/api/llm/chat/stream",
-            json={"provider": "ollama", "model": "qwen3:8b", "messages": [{"role": "user", "content": "hi"}]},
+            json={
+                "provider": "ollama",
+                "model": "qwen3:8b",
+                "messages": [{"role": "user", "content": "hi"}],
+            },
         )
     assert r.status_code == 200
     assert "text/event-stream" in r.headers["content-type"]

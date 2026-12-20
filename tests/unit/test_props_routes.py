@@ -247,3 +247,45 @@ def test_script_routes_reject_traversal(client, path, name):
     r = client.get(f"/api/overte/scripts/{name}{path}")
     assert r.status_code in (400, 404)
     assert client.get(f"/api/overte/scripts/spin.js{path}").status_code == 200
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        '{"prop": "bench", "position": [0, NaN, 0]}',
+        '{"prop": "bench", "position": [Infinity, 0, 0]}',
+        '{"prop": "bench", "position": [0, 0, 0], "yaw": NaN}',
+        '{"prop": "bench", "position": [0, 0, 0], "color": [-Infinity, 0, 0]}',
+    ],
+)
+def test_prop_spawn_rejects_non_finite_numbers(client, raw):
+    r = client.post(
+        "/api/overte/props/spawn", content=raw, headers={"content-type": "application/json"}
+    )
+    assert r.status_code == 422, r.text
+
+
+def test_prop_spawn_rolls_back_when_send_raises(client, monkeypatch):
+    """The bridge drops mid-spawn: _send_ws_command raises on the second part."""
+    from overte_mcp import http_server
+
+    calls: list[tuple[str, dict]] = []
+
+    async def fake_send(action, payload):
+        calls.append((action, payload))
+        if action == "delete":
+            return {"status": "success"}
+        if sum(1 for a, _ in calls if a == "spawn") == 2:
+            raise ConnectionError("bridge went away")
+        return {"status": "success", "entity_id": "{first}"}
+
+    monkeypatch.setattr(http_server, "_send_ws_command", fake_send)
+    monkeypatch.setattr(http_server, "_require_bridge", lambda: None)
+    r = client.post("/api/overte/props/spawn", json={"prop": "bench", "position": [0, 0, 0]})
+    assert r.status_code == 400, r.text
+    detail = r.json()["detail"]
+    assert "part 1" in detail and "bridge went away" in detail
+    assert "Rolled back 1" in detail
+    assert [a for a, _ in calls] == ["spawn", "spawn", "delete"]
+    assert calls[2][1] == {"entity_id": "{first}"}
+    assert "{first}" not in http_server._tracked_entities

@@ -172,3 +172,61 @@ def test_ws_round_trip_agent_mode(client):
         r = client.post("/api/overte/fixture", json={"fixture": "box"})
         assert r.status_code == 400
         assert "position_required" in r.json()["detail"]
+
+
+def test_bridge_status_installed_true(client):
+    url = http_server._bridge_script_url()
+    domain = _FakeDomain([{"url": url, "num_instances": 1, "pool": ""}])
+    g, p = _patched(domain)
+    with g, p:
+        r = client.get("/api/overte/bridge")
+    assert r.status_code == 200, r.text
+    assert r.json()["installed"] is True
+
+
+def test_bridge_status_installed_false(client):
+    domain = _FakeDomain([{"url": "http://example/other.js", "num_instances": 1, "pool": ""}])
+    g, p = _patched(domain)
+    with g, p:
+        r = client.get("/api/overte/bridge")
+    assert r.status_code == 200, r.text
+    assert r.json()["installed"] is False
+
+
+def test_bridge_status_installed_false_on_empty_table(client):
+    domain = _FakeDomain([])
+    g, p = _patched(domain)
+    with g, p:
+        r = client.get("/api/overte/bridge")
+    assert r.json()["installed"] is False
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        httpx.ConnectError("refused"),
+        httpx.HTTPStatusError(
+            "boom",
+            request=httpx.Request("GET", "http://d/content-settings.json"),
+            response=httpx.Response(500, request=httpx.Request("GET", "http://d/x")),
+        ),
+    ],
+)
+def test_bridge_status_installed_null_when_domain_unreachable(client, error):
+    with patch("httpx.AsyncClient.get", new_callable=AsyncMock) as g:
+        g.side_effect = error
+        r = client.get("/api/overte/bridge")
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["installed"] is None
+    assert body["connected"] is False
+
+
+def test_bridge_status_installed_null_on_401(client):
+    async def unauthorized(url, *a, **k):
+        return httpx.Response(401, request=httpx.Request("GET", url))
+
+    with patch("httpx.AsyncClient.get", new=AsyncMock(side_effect=unauthorized)):
+        r = client.get("/api/overte/bridge")
+    assert r.status_code == 200, r.text
+    assert r.json()["installed"] is None

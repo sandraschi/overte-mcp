@@ -11,12 +11,12 @@
      "type": "Shape",
      "offset": [
       0,
-      0.37,
+      0.36,
       0
      ],
      "dimensions": [
       0.12,
-      0.74,
+      0.72,
       0.12
      ],
      "color": [
@@ -32,7 +32,7 @@
      "type": "Shape",
      "offset": [
       0,
-      0.765,
+      0.735,
       0
      ],
      "dimensions": [
@@ -787,12 +787,12 @@
      "type": "Shape",
      "offset": [
       0,
-      0.6,
+      0.65,
       0
      ],
      "dimensions": [
       0.05,
-      1.2,
+      1.3,
       0.05
      ],
      "color": [

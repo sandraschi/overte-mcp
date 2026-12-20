@@ -197,7 +197,9 @@ async def overte_bridge_status(ctx: Any = None) -> dict:
     bridge is connected but the domain does not let it create entities.
 
     ## Return Format
-    {"success": bool, "message": str, "data": {"connected": bool, "bridge": {...} | null, "script_url": str}}
+    {"success": bool, "message": str, "data": {"connected": bool, "bridge": {...} | null, "script_url": str, "installed": bool | null}}
+    installed: true/false = registered as a domain persistent script or not; null = the
+    domain admin API could not be read.
 
     ## Examples
     overte_bridge_status()

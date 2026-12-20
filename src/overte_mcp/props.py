@@ -7,15 +7,16 @@ dimensions x/z are the ring diameter and y the tube thickness.
 import json
 import logging
 from pathlib import Path
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from .paths import shipped_dir
+
 logger = logging.getLogger(__name__)
 
-_DATA_DIR = Path(__file__).resolve().parent.parent.parent / "data"
-CATALOGUE_PATH = _DATA_DIR / "props" / "catalogue.json"
-_SCRIPTS_DIR = _DATA_DIR / "scripts"
+CATALOGUE_PATH = shipped_dir("props") / "catalogue.json"
+_SCRIPTS_DIR = shipped_dir("scripts")
 
 PART_TYPES: frozenset[str] = frozenset(
     {"Box", "Sphere", "Shape", "Light", "Text", "Web", "ParticleEffect", "Zone", "Model", "Image"}
@@ -25,6 +26,10 @@ PART_TYPES: frozenset[str] = frozenset(
 RESERVED_PROPERTY_KEYS: frozenset[str] = frozenset(
     {"type", "position", "rotation", "dimensions", "parentID", "localPosition", "localRotation"}
 )
+
+
+Finite = Annotated[float, Field(allow_inf_nan=False)]
+PositiveFinite = Annotated[float, Field(gt=0, allow_inf_nan=False)]
 
 
 class PropPart(BaseModel):
@@ -38,12 +43,12 @@ class PropPart(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     type: str
-    offset: list[float] = Field(default_factory=lambda: [0.0, 0.0, 0.0])
-    dimensions: list[float]
-    yaw: float = 0.0
-    pitch: float = 0.0
-    roll: float = 0.0
-    color: list[float] | None = None
+    offset: list[Finite] = Field(default_factory=lambda: [0.0, 0.0, 0.0])
+    dimensions: list[PositiveFinite]
+    yaw: Finite = 0.0
+    pitch: Finite = 0.0
+    roll: Finite = 0.0
+    color: list[Finite] | None = None
     properties: dict[str, Any] = Field(default_factory=dict)
     script: str | None = None
     server_script: str | None = None

@@ -46,33 +46,78 @@ def drive() -> None:
         if st["connected"] and st["bridge"] and st["bridge"].get("mode"):
             break
         time.sleep(0.5)
-    ck("hello received, agent mode, can_rez", bool(st.get("bridge")) and st["bridge"]["mode"] == "agent" and st["bridge"]["can_rez"] is True, st)
-    r = httpx.post(f"{API}/api/overte/spawn", json={"name": "probe", "type": "Box", "position": [3, 1, -3], "permanent": True}, timeout=10)
+    ck(
+        "hello received, agent mode, can_rez",
+        bool(st.get("bridge"))
+        and st["bridge"]["mode"] == "agent"
+        and st["bridge"]["can_rez"] is True,
+        st,
+    )
+    r = httpx.post(
+        f"{API}/api/overte/spawn",
+        json={"name": "probe", "type": "Box", "position": [3, 1, -3], "permanent": True},
+        timeout=10,
+    )
     ck("spawn", r.status_code == 200, body(r))
     if r.status_code != 200:
         return
     eid = r.json()["entity_id"]
     r = httpx.get(f"{API}/api/overte/entity/{eid}", timeout=10)
     ck("get_entity", r.status_code == 200 and r.json()["properties"]["name"] == "probe", body(r))
-    ck("permanent sends lifetime -1", r.status_code == 200 and r.json()["properties"].get("lifetime") == -1, body(r))
-    r = httpx.post(f"{API}/api/overte/update", json={"entity_id": eid, "position": [4, 1.5, -3]}, timeout=10)
+    ck(
+        "permanent sends lifetime -1",
+        r.status_code == 200 and r.json()["properties"].get("lifetime") == -1,
+        body(r),
+    )
+    r = httpx.post(
+        f"{API}/api/overte/update", json={"entity_id": eid, "position": [4, 1.5, -3]}, timeout=10
+    )
     ck("update", r.status_code == 200, body(r))
-    r = httpx.post(f"{API}/api/overte/nearby", json={"position": [4, 1.5, -3], "radius": 3}, timeout=10)
-    ck("nearby finds it", r.status_code == 200 and eid in [i["id"] for i in r.json()["items"]], body(r))
-    ck("nearby returns rotation", "rotation" in next(i for i in r.json()["items"] if i["id"] == eid), body(r))
-    r = httpx.post(f"{API}/api/overte/nearby", json={"position": [500, 0, 0], "radius": 5}, timeout=10)
-    ck("nearby discovers an entity outside the standing view (EntityViewer re-query)",
-       r.status_code == 200 and "{external}" in [i["id"] for i in r.json()["items"]], body(r))
-    r = httpx.post(f"{API}/api/overte/inject", json={"entity_id": eid, "script_url": "http://x/spin.js"}, timeout=10)
+    r = httpx.post(
+        f"{API}/api/overte/nearby", json={"position": [4, 1.5, -3], "radius": 3}, timeout=10
+    )
+    ck(
+        "nearby finds it",
+        r.status_code == 200 and eid in [i["id"] for i in r.json()["items"]],
+        body(r),
+    )
+    ck(
+        "nearby returns rotation",
+        "rotation" in next(i for i in r.json()["items"] if i["id"] == eid),
+        body(r),
+    )
+    r = httpx.post(
+        f"{API}/api/overte/nearby", json={"position": [500, 0, 0], "radius": 5}, timeout=10
+    )
+    ck(
+        "nearby discovers an entity outside the standing view (EntityViewer re-query)",
+        r.status_code == 200 and "{external}" in [i["id"] for i in r.json()["items"]],
+        body(r),
+    )
+    r = httpx.post(
+        f"{API}/api/overte/inject",
+        json={"entity_id": eid, "script_url": "http://x/spin.js"},
+        timeout=10,
+    )
     ck("inject", r.status_code == 200, body(r))
     r = httpx.get(f"{API}/api/overte/entity/{eid}", params={"properties": "script"}, timeout=10)
-    ck("filtered get_entity (no 'type' requested) still works", r.status_code == 200 and r.json()["properties"]["script"] == "http://x/spin.js", body(r))
+    ck(
+        "filtered get_entity (no 'type' requested) still works",
+        r.status_code == 200 and r.json()["properties"]["script"] == "http://x/spin.js",
+        body(r),
+    )
     r = httpx.get(f"{API}/api/overte/avatar", timeout=10)
     # Refused by the backend before the agent is asked (agents have no avatar).
     ck("avatar refused in agent mode", r.status_code == 409 and "no_avatar" in r.text, body(r))
     r = httpx.post(f"{API}/api/overte/fixture", json={"fixture": "box"}, timeout=10)
-    ck("fixture without position refused", r.status_code == 400 and "position_required" in r.text, body(r))
-    r = httpx.post(f"{API}/api/overte/fixture", json={"fixture": "table", "position": [0, 0, -2]}, timeout=10)
+    ck(
+        "fixture without position refused",
+        r.status_code == 400 and "position_required" in r.text,
+        body(r),
+    )
+    r = httpx.post(
+        f"{API}/api/overte/fixture", json={"fixture": "table", "position": [0, 0, -2]}, timeout=10
+    )
     ck("fixture with position", r.status_code == 200 and len(r.json()["entity_ids"]) > 1, body(r))
     r = httpx.post(f"{API}/api/overte/delete", json={"entity_id": eid}, timeout=10)
     ck("delete", r.status_code == 200, body(r))
@@ -83,8 +128,20 @@ def drive() -> None:
 def main() -> int:
     env = dict(os.environ, PYTHONPATH=str(REPO / "src"), MCP_PORT=str(PORT))
     backend = subprocess.Popen(
-        [sys.executable, "-m", "uvicorn", "overte_mcp.http_server:app", "--host", "127.0.0.1", "--port", str(PORT)],
-        cwd=REPO, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        [
+            sys.executable,
+            "-m",
+            "uvicorn",
+            "overte_mcp.http_server:app",
+            "--host",
+            "127.0.0.1",
+            "--port",
+            str(PORT),
+        ],
+        cwd=REPO,
+        env=env,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
     )
     node = None
     try:

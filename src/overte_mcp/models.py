@@ -8,9 +8,12 @@ admin API. These models target the Overte/classic-Vircadia domain-server
 model exclusively. See README.md "Overte vs Vircadia" section.
 """
 
-from typing import Any
+from typing import Annotated, Any
 
 from pydantic import BaseModel, Field
+
+# Finite floats: NaN/Infinity (which Python's JSON parser accepts) are rejected with a 422.
+_Finite = Annotated[float, Field(allow_inf_nan=False)]
 
 
 class DomainStatusInput(BaseModel):
@@ -297,16 +300,16 @@ class LlmChatInput(BaseModel):
 
 class PropSpawnInput(BaseModel):
     prop: str = Field(..., description="Prop id from the catalogue (GET /api/overte/props)")
-    position: list[float] | None = Field(
+    position: list[_Finite] | None = Field(
         default=None,
         description="Base X, Y, Z (floor point under the prop). Omit to place it in front of the avatar (Interface bridge only).",
     )
-    yaw: float = Field(default=0.0, description="Rotation about the vertical axis, degrees")
-    forward_distance: float = Field(
+    yaw: _Finite = Field(default=0.0, description="Rotation about the vertical axis, degrees")
+    forward_distance: _Finite = Field(
         default=1.5, description="Meters in front of the avatar when position is omitted"
     )
     name: str | None = Field(default=None, description="Entity name (default: the prop's name)")
-    color: list[float] | None = Field(
+    color: list[_Finite] | None = Field(
         default=None, description="Tint as 0.0-1.0 RGB; only applied to recolorable props"
     )
     permanent: bool = Field(
