@@ -144,6 +144,7 @@ async def spawn_prop(req: PropSpawnInput) -> dict[str, Any]:
     failure: str | None = None
     for i, part in enumerate(prop.parts):
         properties = part_properties(prop, part, i, base, req)
+        res: dict | None = None
         try:
             res = await _send_ws_command("spawn", {"properties": properties})
             if not res or res.get("status") != "success":
@@ -151,7 +152,7 @@ async def spawn_prop(req: PropSpawnInput) -> dict[str, Any]:
                 failure = f"Prop {prop.id} part {i} ({part.type}) failed: {msg}."
         except Exception as e:  # bridge dropped mid-spawn: still roll back
             failure = f"Prop {prop.id} part {i} ({part.type}) failed: {e}."
-        if failure:
+        if failure or res is None:
             break
         eid = res.get("entity_id", "")
         entity_ids.append(eid)
