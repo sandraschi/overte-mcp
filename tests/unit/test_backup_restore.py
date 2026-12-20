@@ -1,5 +1,6 @@
 """Local backup restore: members must stay inside their depot (no zip slip)."""
 
+import os
 import zipfile
 
 import pytest
@@ -23,9 +24,13 @@ def depots(monkeypatch, tmp_path):
 
 
 def _zip(path, members):
+    """Write members with their names exactly as given. ZipInfo() turns os.sep into "/" on
+    Windows, which would rewrite the backslash cases these tests are about."""
     with zipfile.ZipFile(path, "w") as zf:
         for name, data in members:
-            zf.writestr(name, data)
+            info = zipfile.ZipInfo(name)
+            info.filename = name
+            zf.writestr(info, data)
 
 
 def _files(root):
@@ -62,8 +67,8 @@ def test_restore_refuses_parent_traversal(depots, evil):
 def test_restore_refuses_absolute_member(depots):
     tmp, backups, scripts = depots
     target = tmp / "outside" / "abs.js"
-    evil = f"scripts/{target.as_posix()}"  # scripts//tmp/.../abs.js
-    assert "//" in evil
+    # POSIX: scripts//tmp/.../abs.js (absolute). Windows: scripts/C:/.../abs.js (drive anchor).
+    evil = f"scripts/{target.as_posix()}"
     _zip(backups / "abs.zip", [("tracked_entities.json", "{}"), (evil, "pwned")])
     before = _files(tmp)
     with TestClient(http_server.app) as c:
@@ -83,7 +88,13 @@ def test_restore_refuses_absolute_member(depots):
         "../x.js",  # top-level traversal, no known depot prefix
         "/x.js",  # top-level absolute
         "C:/x.js",  # top-level drive letter
-        "weird\\x.js",  # backslash outside a depot prefix
+        pytest.param(
+            "weird\\x.js",  # backslash outside a depot prefix
+            marks=pytest.mark.skipif(
+                os.sep == "\\",
+                reason="zipfile reads it as weird/x.js on Windows: a safe name, skipped",
+            ),
+        ),
     ],
 )
 def test_restore_refuses_unsafe_member_names(depots, evil):
@@ -93,9 +104,26 @@ def test_restore_refuses_unsafe_member_names(depots, evil):
     with TestClient(http_server.app) as c:
         r = c.post("/api/overte/backups/evil.zip/restore")
     assert r.status_code == 400, r.text
-    assert evil in r.json()["detail"]
+    # zipfile turns os.sep into "/" when it reads member names, so on Windows the
+    # refusal names the normalised member.
+    assert evil.replace(os.sep, "/") in r.json()["detail"] or evil in r.json()["detail"]
     assert _files(tmp) == before
     assert http_server._tracked_entities == {"keep": {"id": "keep"}}
+
+
+def test_windows_backslash_member_outside_depot_is_skipped_not_written(depots):
+    """On Windows a top-level backslash name reads back as a plain nested name under an
+    unknown prefix: nothing may be written for it, and the known member still restores."""
+    if os.sep != "\\":
+        pytest.skip("Windows-only behaviour of zipfile name normalisation")
+    tmp, backups, scripts = depots
+    _zip(backups / "w.zip", [("scripts/good.js", "// good"), ("weird\\x.js", "pwned")])
+    with TestClient(http_server.app) as c:
+        r = c.post("/api/overte/backups/w.zip/restore")
+    assert r.status_code == 200, r.text
+    assert not (tmp / "weird").exists()
+    assert not (scripts.parent / "weird").exists()
+    assert (scripts / "good.js").read_text() == "// good"
 
 
 def test_restore_still_skips_unknown_safe_names(depots):
