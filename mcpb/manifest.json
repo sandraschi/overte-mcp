@@ -8,8 +8,8 @@
     "type": "python",
     "entry_point": "src/overte_mcp/server.py",
     "mcp_config": {
-      "command": "python",
-      "args": ["-m", "overte_mcp"],
+      "command": "uv",
+      "args": ["run", "--directory", "${__dirname}", "python", "-m", "overte_mcp"],
       "env": {
         "PYTHONPATH": "${__dirname}/src",
         "PYTHONUNBUFFERED": "1"

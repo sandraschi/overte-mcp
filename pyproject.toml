@@ -60,6 +60,7 @@ ignore = ["E501"]
 [tool.ruff.lint.per-file-ignores]
 "scripts/*" = ["T20"]
 "tests/*" = ["T20"]
+"mcpb/verify_pack.py" = ["T20"]
 
 [dependency-groups]
 dev = [
