@@ -5,7 +5,7 @@ description = "Overte metaverse control: domain admin, entities, scripts, and a 
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "fastmcp>=3.4.4,<4",
+    "fastmcp>=4.2,<5",
     "prefab-ui>=0.14.0",
     "fastapi>=0.110.0",
     "uvicorn>=0.28.0",
