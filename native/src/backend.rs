@@ -1,4 +1,4 @@
-use std::fs::{self,OpenOptions}; use std::io::Write; use std::net::{SocketAddr,TcpStream};
+use std::fs::{self,OpenOptions}; use std::io::{BufRead,BufReader,Read,Write}; use std::net::{SocketAddr,TcpStream};
 use std::path::PathBuf; use std::process::{Child,Command,Stdio}; use std::str::FromStr; use std::sync::Mutex;
 use std::thread; use std::time::Duration;
 use tauri::path::BaseDirectory; use tauri::{AppHandle,Emitter,Manager};
@@ -15,7 +15,10 @@ fn res(a:&AppHandle)->Result<PathBuf,String>{
 pub fn mat(a:&AppHandle)->Result<PathBuf,String>{if let Some(d)=dev(){logln(a,&format!("dev:{}",d.display()));return Ok(d);}res(a)}
 fn free(p:u16)->bool{
     #[cfg(windows)]{
-        let k=format!("Stop-Process -Name 'overte-mcp-backend','overte_mcp-native' -Force -EA 0;taskkill /F /IM overte-mcp-backend.exe /T 2>$null;taskkill /F /IM overte_mcp-native.exe /T 2>$null");
+        // free() runs inside overte_mcp-native itself, so a kill by that image name must leave out
+        // this process: without the Id filter the app killed itself at every start (pitfalls 16 #8).
+        let me=std::process::id();
+        let k=format!("Stop-Process -Name 'overte-mcp-backend' -Force -EA 0;Get-Process -Name 'overte_mcp-native' -EA 0|?{{$_.Id -ne {me}}}|Stop-Process -Force -EA 0;taskkill /F /IM overte-mcp-backend.exe /T 2>$null");
         let _=Command::new("powershell.exe").args(["-NoProfile","-Command",&k]).stdout(Stdio::null()).stderr(Stdio::null()).status();
         let kp=format!("Get-NetTCPConnection -LocalPort {p} -EA 0 | %{{ taskkill /F /PID $_.OwningProcess /T 2>$null }}");
         let _=Command::new("powershell.exe").args(["-NoProfile","-Command",&kp]).stdout(Stdio::null()).stderr(Stdio::null()).status();
@@ -26,13 +29,20 @@ fn free(p:u16)->bool{
             if i%15==0{let _=Command::new("powershell.exe").args(["-NoProfile","-Command",&k]).status();}thread::sleep(Duration::from_secs(1));}
         false}
     #[cfg(not(windows))]{true}}
+// Copies one backend output pipe into backend-spawn.log, line by line, until the backend closes it.
+// A pipe nobody reads fills up, and the backend then blocks on its next log write. Bytes are
+// read raw and decoded lossily, so a line that is not valid UTF-8 cannot stop the draining.
+fn drain<R:Read+Send+'static>(r:R,a:AppHandle){thread::spawn(move||{let mut b=BufReader::new(r);let mut v=Vec::new();
+    loop{v.clear();match b.read_until(b'\n',&mut v){Ok(0)|Err(_)=>break,Ok(_)=>logln(&a,String::from_utf8_lossy(&v).trim_end())}}});}
 pub fn spawn_backend(a:AppHandle,s:&BackendProcess)->Result<String,String>{
     if let Some(mut c)=s.0.lock().unwrap().take(){let _=c.kill();let _=c.wait();}
     if!free(BP){return Err(format!("port {BP} busy after 240s"));}
     let bp=mat(&a)?;let mut c=Command::new(&bp);
     c.env("MCP_PORT",BP.to_string()).env("MCP_HOST","127.0.0.1").env(ET,"1").stdout(Stdio::piped()).stderr(Stdio::piped());
     #[cfg(windows)]{use std::os::windows::process::CommandExt;c.creation_flags(0x0800_0000);}
-    let child=c.spawn().map_err(|e|format!("spawn:{e}"))?;
+    let mut child=c.spawn().map_err(|e|format!("spawn:{e}"))?;
+    if let Some(o)=child.stdout.take(){drain(o,a.clone());}
+    if let Some(e)=child.stderr.take(){drain(e,a.clone());}
     s.0.lock().unwrap().replace(child);
     let h=a.clone();thread::spawn(move||{
         let addr=SocketAddr::from_str(&format!("127.0.0.1:{BP}")).unwrap();
