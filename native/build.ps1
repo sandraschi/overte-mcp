@@ -9,7 +9,9 @@ foreach($f in @("webapp\src\lib\api.ts","webapp\src\lib\api-base.ts","web_sota\s
 foreach($d in @("web_sota","webapp\frontend","webapp")){$f = Join-Path $R $d;if(Test-Path "$f\package.json"){Push-Location $f
     $bunExe = Join-Path $env:USERPROFILE ".bun\bin\bun.exe";if(-not(Test-Path $bunExe)){$bunExe = (Get-Command bun -EA 0).Source}
     if(-not $bunExe){throw "bun not found"}
-    & $bunExe install;if(Get-Command npx -EA 0){npx tsc --noEmit 2>&1;if($LASTEXITCODE -ne 0){throw "TS FAILED"}}
+    # Windows PowerShell 5.1 + Stop: a bare 2>&1 on a native command ends the script at its
+    # first stderr line (BUG-107), so the preference is lowered inside the block.
+    & $bunExe install;if(Get-Command npx -EA 0){& { $ErrorActionPreference = 'Continue'; npx tsc --noEmit 2>&1 };if($LASTEXITCODE -ne 0){throw "TS FAILED"}}
     & $bunExe run build;if($LASTEXITCODE -ne 0){throw "Frontend FAILED"};Pop-Location;break}}
 $s = "$R\overte-mcp-backend.spec";if(-not(Test-Path $s)){throw "No spec at $s"}
 $pyi = "$R\.venv\Scripts\pyinstaller.exe";if(-not(Test-Path $pyi)){uv add --dev pyinstaller}
