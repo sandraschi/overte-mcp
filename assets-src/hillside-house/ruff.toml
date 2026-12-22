@@ -1,0 +1,5 @@
+extend = "../../pyproject.toml"
+
+[lint]
+# bpy must be imported before bmesh, and kit.py sits next to house.py (not a package)
+ignore = ["E501", "E402", "I001", "T20"]

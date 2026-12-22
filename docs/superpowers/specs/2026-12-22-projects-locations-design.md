@@ -221,8 +221,23 @@ both names in the message. An explicit override exists.
 **Online status** is `online` or `unknown`, never `offline`: most remote domains do not expose the
 admin port, so silence proves nothing. The user asks for it; nothing polls other people's servers.
 
-**Curated locations** ship only after someone has actually visited them. Until then the bundled
-list contains just the local sandbox. I have not verified any public Overte address.
+**Finding places: use Overte's live directory instead of a hand-made list.** The Places app inside
+the client reads `GET <directory>/api/v1/places?status=online&per_page=1000`. The default directory
+is `https://mv.overte.org/server`, and it is federated, so others can be added. The Places app
+reads these fields per place: name, description, thumbnail, maturity, and the domain's
+`num_users`, `capacity` and `protocol_version`.
+
+- New read-only route `GET /api/overte/places` and tool `overte_places_browse`, sorted by people
+  present, with "save as location".
+- Places whose `protocol_version` differs from the installed client cannot be joined, so they are
+  marked as incompatible. The client hides them.
+- The maturity rating is always shown, and the list starts filtered to the tamest rating.
+- Fetched when the page opens or on request, cached for a minute, never polled in the background.
+- Directory text is written by strangers: it is shown as plain text and never followed as
+  instructions by an agent.
+- Field names come from the Places app source on 2026-12-22. The live reply has not been seen yet.
+
+This gives `online` status for listed places. The bundled list contains only the local sandbox.
 
 ## 7. API and tools (overte-mcp)
 
@@ -241,7 +256,7 @@ list contains just the local sandbox. I have not verified any public Overte addr
 | `PUT .../locations/{id}` | `overte_location_save` | mutating |
 | `POST .../locations/{id}/go` | `overte_location_go` | mutating |
 
-That is 10 new tools, 33 in total. Deleting a project file never touches spawned copies.
+With `overte_places_browse` that is 11 new tools, 34 in total. Deleting a project file never touches spawned copies.
 Import and export are plain file upload and download, with the same validation.
 
 New modules: `library.py` (format, validation, storage), `library_routes.py`, `instances.py`
@@ -254,7 +269,7 @@ router registration.
   outlined, and clicking one offers move, remove and "update project".
 - **Projects page:** list with search and tags, preview, "place on map", edit, delete, import,
   export.
-- **Locations page:** list, add, edit, delete, hop in, "show on map".
+- **Locations page:** saved places and a "Discover" tab (live directory); add, edit, delete, hop in, "show on map".
 - When the bridge is down, the library still works. Only the actions that touch the world are
   disabled, with the reason shown.
 
@@ -319,8 +334,23 @@ Each takes minutes on Goliath, and the first can change section 3.
 Rough effort with AI assistance: steps 3 to 6 about two to three days, step 7 one to two days.
 Live testing on Goliath is the part most likely to stretch this.
 
-## Open questions for Sandra
+## Answered by Sandra (2026-12-22)
 
-1. Is `~/.xr-library` acceptable as the shared folder?
-2. Which bundled example projects would you like? Suggested: reading corner, small gallery,
-   campfire circle, info point. All four can be made from the existing 27 props.
+1. `~/.xr-library` is the shared folder.
+2. Bundled examples: reading corner, small gallery, campfire circle, info point, all from the
+   existing 27 props, plus **a comfortable mid-century house over a stream on a wooded slope**.
+
+### The house
+
+An original design in the organic mid-century manner (stone chimney core, stacked cantilevered
+terraces, water running underneath), not a copy of Fallingwater. Source: `assets-src/hillside-house/`
+(plain Blender Python, runs headless or in Blender through blender-mcp). Pictures come first;
+the Overte version follows once the look is approved:
+
+- Exported as a few GLB models (terrain and stream, structure, interior, one per plant type), so
+  it stays far below the 200-object limit. Trees are repeated instances of a few models.
+- Simple invisible collision boxes for floors, walls and stairs; Overte would otherwise have to
+  collide against dense masonry.
+- Live extras as Overte entities: fire particles and warm lights, reusing the prop parts.
+- Budget to check on Goliath in VR: about 1 million triangles or fewer in view, textures at most
+  1024 px. The picture version is not optimised for this.
