@@ -65,7 +65,7 @@ works when you want to watch. See [docs/ONBOARDING.md](docs/ONBOARDING.md).
 | `overte_content_backups` / `overte_content_backup_create` / `overte_content_backup_restore` / `overte_content_backup_delete` | Domain-server content archives. **Verified live** 2026-12-05 |
 | `overte_domain_permissions` / `overte_domain_permissions_set` | Standard-rank permissions with read-back. **Verified live** 2026-12-05 |
 | `overte_script_status` | Server script run state (needs an Interface bridge). **Verified live** 2026-12-05 |
-| `overte_sampling_assist` | Multi-step planning via `ctx.sample()` when host supports it. Not verified live |
+| `overte_sampling_assist` | Multi-step planning by a local LLM (Ollama, LM Studio, vLLM) through the backend `/api/llm` proxy. Not verified against a real LLM |
 | `overte_shutdown` | Orderly self-termination (`confirm=True`) + `POST /api/shutdown`. Not verified live |
 
 **Dashboard pages**:

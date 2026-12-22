@@ -1,6 +1,6 @@
 # Overte MCP Server & Webapp Dashboard
 
-> FastMCP 3.4+ server for [Overte](https://overte.org) domain administration and in-world entity/script ops (live via WebSocket bridge when connected; honest errors otherwise — no simulated mode). Not compatible with current Vircadia World — see README.md.
+> FastMCP 4.2+ server for [Overte](https://overte.org) domain administration and in-world entity/script ops (live via WebSocket bridge when connected; honest errors otherwise — no simulated mode). Not compatible with current Vircadia World — see README.md.
 
 **Full detail:** [llms-full.txt](llms-full.txt)
 
@@ -33,7 +33,7 @@
 - `overte_content_backups` / `_create` / `_restore` / `_delete` — domain-server content archives
 - `overte_domain_permissions` / `overte_domain_permissions_set` — standard-rank permissions with read-back
 - `overte_script_status` — server script run state (Interface bridge only)
-- `overte_sampling_assist` — multi-step planning via `ctx.sample()`
+- `overte_sampling_assist` — multi-step planning by a local LLM through the backend `/api/llm` proxy (no MCP sampling)
 - `overte_shutdown` — orderly self-termination (`confirm=True`)
 
 ## Backend LLM proxy (browser never touches providers)

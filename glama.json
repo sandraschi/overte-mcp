@@ -714,12 +714,20 @@
     },
     {
       "name": "overte_sampling_assist",
-      "description": "Get multi-step Overte operation guidance via MCP sampling (FastMCP 3.1+).",
+      "description": "Plan a multi-step Overte goal with a local LLM, as an ordered list of tool calls.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
           "goal": {
             "description": "What you want to accomplish with Overte.",
+            "type": "string"
+          },
+          "provider": {
+            "description": "Local LLM provider: ollama, lmstudio or vllm. Default: OVERTE_MCP_PLAN_PROVIDER, else the first one running.",
+            "type": "string"
+          },
+          "model": {
+            "description": "Model id as that provider lists it. Default: OVERTE_MCP_PLAN_MODEL, else the provider's first non-embedding model.",
             "type": "string"
           }
         },

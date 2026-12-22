@@ -374,8 +374,12 @@ async def list_tools():
             },
             {
                 "name": "overte_sampling_assist",
-                "description": "Get multi-step Overte operation guidance via MCP sampling.",
-                "inputSchema": {"goal": {"type": "string", "required": True}},
+                "description": "Plan a multi-step Overte goal with a local LLM (backend /api/llm proxy).",
+                "inputSchema": {
+                    "goal": {"type": "string", "required": True},
+                    "provider": {"type": "string"},
+                    "model": {"type": "string"},
+                },
             },
             {
                 "name": "overte_shutdown",

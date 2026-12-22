@@ -6,6 +6,15 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+### Changed
+- FastMCP pin `>=4.2,<5` (was `>=3.4.4,<4`); the MCP SDK moves from 1.x to 2.x with it.
+- `overte_sampling_assist` plans through the backend's local LLM proxy (`/api/llm/chat`)
+  instead of `ctx.sample`, which FastMCP 4 removed (MCP SEP-2577). New optional `provider`
+  and `model` parameters, with `OVERTE_MCP_PLAN_PROVIDER` / `OVERTE_MCP_PLAN_MODEL` as
+  defaults. Returns `{plan, llm_used, provider, model}` (`sampling_used` is gone). With no
+  backend, provider or chat model it fails with the reason; the canned three-step plan it
+  used to fall back to is removed.
+
 ### Added
 - `just release` / `release-dry` / `release-build` (`scripts/release.ps1`): mcpb bundle,
   Tauri NSIS installer and GitHub release in one run, with a sidecar smoke gate. Points

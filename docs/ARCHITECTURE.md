@@ -96,7 +96,7 @@ remaining work.
 | `overte_domain_permissions` | READ_ONLY | domain-server admin API | Standard-rank permissions. |
 | `overte_domain_permissions_set` | MUTATING | domain-server admin API | Change permissions, read back. |
 | `overte_script_status` | READ_ONLY | Interface bridge | Server-script run state and last error. |
-| `overte_sampling_assist` | READ_ONLY | none | Multi-step guidance via `ctx.sample()`. |
+| `overte_sampling_assist` | READ_ONLY | none | Multi-step plan from a local LLM via the backend `/api/llm` proxy. |
 | `overte_shutdown` | MUTATING | none | Orderly self-termination (`confirm=True`). |
 
 That is all 23 tools; parameters are in [TOOLS.md](TOOLS.md).
@@ -299,7 +299,7 @@ overte-mcp/
 ├── src/overte_mcp/            # Canonical Python package
 │   ├── __init__.py            # version
 │   ├── models.py              # Pydantic models
-│   ├── server.py              # FastMCP 3.4+ stdio + dual transport
+│   ├── server.py              # FastMCP 4.2+ stdio + dual transport
 │   ├── http_server.py         # FastAPI REST + WS bridge hub
 │   ├── props.py               # Prop catalogue models + loader (data/props/catalogue.json)
 │   ├── props_routes.py        # /api/overte/props, /props/spawn, /scripts/{name}/raw
