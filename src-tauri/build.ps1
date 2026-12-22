@@ -15,10 +15,12 @@ foreach ($dir in $frontendDirs) {
     if (Test-Path "$frontend\package.json") {
         Write-Host "-> [1/4] Building frontend ($dir)..." -ForegroundColor Yellow
         Push-Location $frontend
-        npm install --silent 2>$null
+        # Windows PowerShell 5.1 + Stop: a native command's redirected stderr ends the script
+        # at its first stderr line (BUG-107), so the preference is lowered inside each block.
+        & { $ErrorActionPreference = 'Continue'; npm install --silent *> $null }
 
         Write-Host "  tsc --noEmit..." -ForegroundColor Gray
-        $tscOut = npx tsc --noEmit 2>&1
+        $tscOut = & { $ErrorActionPreference = 'Continue'; npx tsc --noEmit 2>&1 } | Out-String
         $tscExit = $LASTEXITCODE
         if ($tscExit -ne 0) {
             Write-Host "  TypeScript compilation FAILED - fix errors before building NSIS" -ForegroundColor Red
