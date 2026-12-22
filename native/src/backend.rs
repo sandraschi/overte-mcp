@@ -1,4 +1,4 @@
-use std::fs::{self,OpenOptions}; use std::io::{BufRead,BufReader,Write}; use std::net::{SocketAddr,TcpStream};
+use std::fs::{self,OpenOptions}; use std::io::Write; use std::net::{SocketAddr,TcpStream};
 use std::path::PathBuf; use std::process::{Child,Command,Stdio}; use std::str::FromStr; use std::sync::Mutex;
 use std::thread; use std::time::Duration;
 use tauri::path::BaseDirectory; use tauri::{AppHandle,Emitter,Manager};
@@ -32,7 +32,7 @@ pub fn spawn_backend(a:AppHandle,s:&BackendProcess)->Result<String,String>{
     let bp=mat(&a)?;let mut c=Command::new(&bp);
     c.env("MCP_PORT",BP.to_string()).env("MCP_HOST","127.0.0.1").env(ET,"1").stdout(Stdio::piped()).stderr(Stdio::piped());
     #[cfg(windows)]{use std::os::windows::process::CommandExt;c.creation_flags(0x0800_0000);}
-    let mut child=c.spawn().map_err(|e|format!("spawn:{e}"))?;
+    let child=c.spawn().map_err(|e|format!("spawn:{e}"))?;
     s.0.lock().unwrap().replace(child);
     let h=a.clone();thread::spawn(move||{
         let addr=SocketAddr::from_str(&format!("127.0.0.1:{BP}")).unwrap();
