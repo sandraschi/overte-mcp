@@ -56,7 +56,7 @@ def test_versions_agree():
     manifest = json.loads(_read("mcpb/manifest.json"))["version"]
     server = json.loads(_read("server.json"))["version"]
     glama = json.loads(_read("glama.json"))["version"]
-    assert py == manifest == server == glama == __version__ == "0.4.0"
+    assert py == manifest == server == glama == __version__ == "0.4.1"
 
 
 def test_prop_ids_in_docstrings_exist_in_catalogue():
