@@ -1,0 +1,655 @@
+{
+ "Entities": [
+  {
+   "id": "{structure}",
+   "type": "Model",
+   "name": "House: structure",
+   "modelURL": "http://127.0.0.1:11110/models/hillside-house/structure.glb",
+   "position": {
+    "x": -0.5,
+    "y": 1.925,
+    "z": -1.62
+   },
+   "dimensions": {
+    "x": 22.2,
+    "y": 15.05,
+    "z": 17.44
+   },
+   "shapeType": "compound",
+   "canCastShadow": true,
+   "grab": {
+    "grabbable": false
+   },
+   "compoundShapeURL": "http://127.0.0.1:11110/models/hillside-house/structure-collision.obj"
+  },
+  {
+   "id": "{interior}",
+   "type": "Model",
+   "name": "House: furniture",
+   "modelURL": "http://127.0.0.1:11110/models/hillside-house/interior.glb",
+   "position": {
+    "x": -0.4853,
+    "y": 2.4093,
+    "z": 0.498
+   },
+   "dimensions": {
+    "x": 22.3549,
+    "y": 5.1814,
+    "z": 13.196
+   },
+   "shapeType": "none",
+   "canCastShadow": true,
+   "grab": {
+    "grabbable": false
+   }
+  },
+  {
+   "id": "{terrain}",
+   "type": "Model",
+   "name": "House: hillside",
+   "modelURL": "http://127.0.0.1:11110/models/hillside-house/terrain.glb",
+   "position": {
+    "x": 0.0,
+    "y": 21.1876,
+    "z": -0.0
+   },
+   "dimensions": {
+    "x": 156.0,
+    "y": 59.1814,
+    "z": 156.0
+   },
+   "shapeType": "static-mesh",
+   "canCastShadow": true,
+   "grab": {
+    "grabbable": false
+   }
+  },
+  {
+   "id": "{rocks}",
+   "type": "Model",
+   "name": "House: rocks",
+   "modelURL": "http://127.0.0.1:11110/models/hillside-house/rocks.glb",
+   "position": {
+    "x": 2.1329,
+    "y": -4.7824,
+    "z": 12.3798
+   },
+   "dimensions": {
+    "x": 69.6574,
+    "y": 6.8986,
+    "z": 49.1386
+   },
+   "shapeType": "static-mesh",
+   "canCastShadow": true,
+   "grab": {
+    "grabbable": false
+   }
+  },
+  {
+   "id": "{glass}",
+   "type": "Model",
+   "name": "House: glass",
+   "modelURL": "http://127.0.0.1:11110/models/hillside-house/glass.glb",
+   "position": {
+    "x": -0.2975,
+    "y": 3.475,
+    "z": -2.35
+   },
+   "dimensions": {
+    "x": 12.605,
+    "y": 6.95,
+    "z": 8.01
+   },
+   "shapeType": "none",
+   "canCastShadow": false,
+   "grab": {
+    "grabbable": false
+   }
+  },
+  {
+   "id": "{water}",
+   "type": "Model",
+   "name": "House: stream",
+   "modelURL": "http://127.0.0.1:11110/models/hillside-house/water.glb",
+   "position": {
+    "x": 1.8044,
+    "y": -4.9342,
+    "z": 13.6542
+   },
+   "dimensions": {
+    "x": 78.5546,
+    "y": 5.848,
+    "z": 55.2469
+   },
+   "shapeType": "none",
+   "canCastShadow": false,
+   "grab": {
+    "grabbable": false
+   }
+  },
+  {
+   "id": "{falls}",
+   "type": "Model",
+   "name": "House: waterfalls",
+   "modelURL": "http://127.0.0.1:11110/models/hillside-house/falls.glb",
+   "position": {
+    "x": -3.7194,
+    "y": -4.9834,
+    "z": 9.6371
+   },
+   "dimensions": {
+    "x": 10.858,
+    "y": 4.2508,
+    "z": 10.0564
+   },
+   "shapeType": "none",
+   "canCastShadow": false,
+   "grab": {
+    "grabbable": false
+   }
+  },
+  {
+   "id": "{shrubs}",
+   "type": "Model",
+   "name": "House: shrubs",
+   "modelURL": "http://127.0.0.1:11110/models/hillside-house/shrubs.glb",
+   "position": {
+    "x": 0.1997,
+    "y": 4.5707,
+    "z": 0.7575
+   },
+   "dimensions": {
+    "x": 58.2135,
+    "y": 24.4326,
+    "z": 55.4921
+   },
+   "shapeType": "none",
+   "canCastShadow": false,
+   "grab": {
+    "grabbable": false
+   }
+  },
+  {
+   "id": "{trees-nw}",
+   "type": "Model",
+   "name": "House: trees nw",
+   "modelURL": "http://127.0.0.1:11110/models/hillside-house/trees-nw.glb",
+   "position": {
+    "x": -19.8849,
+    "y": 24.1134,
+    "z": -24.6035
+   },
+   "dimensions": {
+    "x": 49.2163,
+    "y": 40.1119,
+    "z": 44.9294
+   },
+   "shapeType": "none",
+   "canCastShadow": true,
+   "grab": {
+    "grabbable": false
+   }
+  },
+  {
+   "id": "{trees-ne}",
+   "type": "Model",
+   "name": "House: trees ne",
+   "modelURL": "http://127.0.0.1:11110/models/hillside-house/trees-ne.glb",
+   "position": {
+    "x": 22.4529,
+    "y": 19.5108,
+    "z": -21.1769
+   },
+   "dimensions": {
+    "x": 50.5213,
+    "y": 43.9518,
+    "z": 47.316
+   },
+   "shapeType": "none",
+   "canCastShadow": true,
+   "grab": {
+    "grabbable": false
+   }
+  },
+  {
+   "id": "{trees-sw}",
+   "type": "Model",
+   "name": "House: trees sw",
+   "modelURL": "http://127.0.0.1:11110/models/hillside-house/trees-sw.glb",
+   "position": {
+    "x": -22.3352,
+    "y": 5.8857,
+    "z": 18.8908
+   },
+   "dimensions": {
+    "x": 45.3013,
+    "y": 24.1797,
+    "z": 35.0766
+   },
+   "shapeType": "none",
+   "canCastShadow": true,
+   "grab": {
+    "grabbable": false
+   }
+  },
+  {
+   "id": "{trees-se}",
+   "type": "Model",
+   "name": "House: trees se",
+   "modelURL": "http://127.0.0.1:11110/models/hillside-house/trees-se.glb",
+   "position": {
+    "x": 26.1743,
+    "y": 10.7271,
+    "z": 18.8344
+   },
+   "dimensions": {
+    "x": 41.1275,
+    "y": 26.3229,
+    "z": 45.4541
+   },
+   "shapeType": "none",
+   "canCastShadow": true,
+   "grab": {
+    "grabbable": false
+   }
+  },
+  {
+   "id": "{fire}",
+   "type": "ParticleEffect",
+   "name": "House: fire",
+   "position": {
+    "x": -1.0,
+    "y": 0.3,
+    "z": -3.1
+   },
+   "dimensions": {
+    "x": 1.2,
+    "y": 1.2,
+    "z": 1.2
+   },
+   "isEmitting": true,
+   "maxParticles": 160,
+   "lifespan": 0.8,
+   "emitRate": 90,
+   "emitSpeed": 0.45,
+   "speedSpread": 0.2,
+   "emitDimensions": {
+    "x": 0.9,
+    "y": 0.05,
+    "z": 0.3
+   },
+   "emitOrientation": {
+    "x": -0.7071,
+    "y": 0,
+    "z": 0,
+    "w": 0.7071
+   },
+   "polarFinish": 0.25,
+   "emitAcceleration": {
+    "x": 0,
+    "y": 0.35,
+    "z": 0
+   },
+   "accelerationSpread": {
+    "x": 0.15,
+    "y": 0.1,
+    "z": 0.1
+   },
+   "particleRadius": 0.07,
+   "radiusStart": 0.09,
+   "radiusFinish": 0.015,
+   "color": {
+    "red": 255,
+    "green": 120,
+    "blue": 30
+   },
+   "colorStart": {
+    "red": 255,
+    "green": 190,
+    "blue": 80
+   },
+   "colorFinish": {
+    "red": 190,
+    "green": 40,
+    "blue": 10
+   },
+   "alpha": 0.55,
+   "alphaStart": 0.7,
+   "alphaFinish": 0.0
+  },
+  {
+   "id": "{light-fire}",
+   "type": "Light",
+   "name": "House: light fire",
+   "position": {
+    "x": -1.0,
+    "y": 0.75,
+    "z": -2.35
+   },
+   "dimensions": {
+    "x": 10.0,
+    "y": 10.0,
+    "z": 10.0
+   },
+   "color": {
+    "red": 255,
+    "green": 130,
+    "blue": 50
+   },
+   "intensity": 6,
+   "falloffRadius": 1.25,
+   "isSpotlight": false
+  },
+  {
+   "id": "{mist1}",
+   "type": "ParticleEffect",
+   "name": "House: mist 1",
+   "position": {
+    "x": -1.0,
+    "y": -5.166,
+    "z": 7.0937
+   },
+   "dimensions": {
+    "x": 6,
+    "y": 4,
+    "z": 6
+   },
+   "isEmitting": true,
+   "maxParticles": 150,
+   "lifespan": 1.8,
+   "emitRate": 60,
+   "emitSpeed": 0.5,
+   "speedSpread": 0.3,
+   "emitDimensions": {
+    "x": 3.6,
+    "y": 0.1,
+    "z": 3.0
+   },
+   "emitOrientation": {
+    "x": -0.7071,
+    "y": 0,
+    "z": 0,
+    "w": 0.7071
+   },
+   "polarFinish": 1.0,
+   "emitAcceleration": {
+    "x": 0,
+    "y": -0.25,
+    "z": 0
+   },
+   "particleRadius": 0.22,
+   "radiusStart": 0.1,
+   "radiusFinish": 0.4,
+   "color": {
+    "red": 225,
+    "green": 235,
+    "blue": 240
+   },
+   "alpha": 0.12,
+   "alphaStart": 0.2,
+   "alphaFinish": 0.0
+  },
+  {
+   "id": "{mist2}",
+   "type": "ParticleEffect",
+   "name": "House: mist 2",
+   "position": {
+    "x": -6.7812,
+    "y": -6.8168,
+    "z": 11.7188
+   },
+   "dimensions": {
+    "x": 6,
+    "y": 4,
+    "z": 6
+   },
+   "isEmitting": true,
+   "maxParticles": 150,
+   "lifespan": 1.8,
+   "emitRate": 60,
+   "emitSpeed": 0.5,
+   "speedSpread": 0.3,
+   "emitDimensions": {
+    "x": 3.6,
+    "y": 0.1,
+    "z": 3.0
+   },
+   "emitOrientation": {
+    "x": -0.7071,
+    "y": 0,
+    "z": 0,
+    "w": 0.7071
+   },
+   "polarFinish": 1.0,
+   "emitAcceleration": {
+    "x": 0,
+    "y": -0.25,
+    "z": 0
+   },
+   "particleRadius": 0.22,
+   "radiusStart": 0.1,
+   "radiusFinish": 0.4,
+   "color": {
+    "red": 225,
+    "green": 235,
+    "blue": 240
+   },
+   "alpha": 0.12,
+   "alphaStart": 0.2,
+   "alphaFinish": 0.0
+  },
+  {
+   "id": "{light-sofa}",
+   "type": "Light",
+   "name": "House: light sofa",
+   "position": {
+    "x": -4.4,
+    "y": 2.3,
+    "z": -0.4
+   },
+   "dimensions": {
+    "x": 12.0,
+    "y": 12.0,
+    "z": 12.0
+   },
+   "color": {
+    "red": 255,
+    "green": 196,
+    "blue": 128
+   },
+   "intensity": 5,
+   "falloffRadius": 1.5,
+   "isSpotlight": false
+  },
+  {
+   "id": "{light-hearth}",
+   "type": "Light",
+   "name": "House: light hearth",
+   "position": {
+    "x": -1.0,
+    "y": 2.3,
+    "z": -0.4
+   },
+   "dimensions": {
+    "x": 12.0,
+    "y": 12.0,
+    "z": 12.0
+   },
+   "color": {
+    "red": 255,
+    "green": 196,
+    "blue": 128
+   },
+   "intensity": 5,
+   "falloffRadius": 1.5,
+   "isSpotlight": false
+  },
+  {
+   "id": "{light-shelves}",
+   "type": "Light",
+   "name": "House: light shelves",
+   "position": {
+    "x": -4.4,
+    "y": 2.3,
+    "z": -4.2
+   },
+   "dimensions": {
+    "x": 12.0,
+    "y": 12.0,
+    "z": 12.0
+   },
+   "color": {
+    "red": 255,
+    "green": 196,
+    "blue": 128
+   },
+   "intensity": 5,
+   "falloffRadius": 1.5,
+   "isSpotlight": false
+  },
+  {
+   "id": "{light-dining}",
+   "type": "Light",
+   "name": "House: light dining",
+   "position": {
+    "x": 2.9,
+    "y": 1.5,
+    "z": -1.4
+   },
+   "dimensions": {
+    "x": 12.0,
+    "y": 12.0,
+    "z": 12.0
+   },
+   "color": {
+    "red": 255,
+    "green": 196,
+    "blue": 128
+   },
+   "intensity": 5,
+   "falloffRadius": 1.5,
+   "isSpotlight": false
+  },
+  {
+   "id": "{light-kitchen}",
+   "type": "Light",
+   "name": "House: light kitchen",
+   "position": {
+    "x": 2.8,
+    "y": 2.3,
+    "z": -4.7
+   },
+   "dimensions": {
+    "x": 12.0,
+    "y": 12.0,
+    "z": 12.0
+   },
+   "color": {
+    "red": 255,
+    "green": 196,
+    "blue": 128
+   },
+   "intensity": 5,
+   "falloffRadius": 1.5,
+   "isSpotlight": false
+  },
+  {
+   "id": "{light-bedroom}",
+   "type": "Light",
+   "name": "House: light bedroom",
+   "position": {
+    "x": -3.7,
+    "y": 5.0,
+    "z": -2.4
+   },
+   "dimensions": {
+    "x": 12.0,
+    "y": 12.0,
+    "z": 12.0
+   },
+   "color": {
+    "red": 255,
+    "green": 196,
+    "blue": 128
+   },
+   "intensity": 5,
+   "falloffRadius": 1.5,
+   "isSpotlight": false
+  },
+  {
+   "id": "{light-study}",
+   "type": "Light",
+   "name": "House: light study",
+   "position": {
+    "x": 2.6,
+    "y": 5.0,
+    "z": -3.8
+   },
+   "dimensions": {
+    "x": 12.0,
+    "y": 12.0,
+    "z": 12.0
+   },
+   "color": {
+    "red": 255,
+    "green": 196,
+    "blue": 128
+   },
+   "intensity": 5,
+   "falloffRadius": 1.5,
+   "isSpotlight": false
+  },
+  {
+   "id": "{zone}",
+   "type": "Zone",
+   "name": "House: sky and sun",
+   "position": {
+    "x": 0,
+    "y": 15,
+    "z": 0
+   },
+   "dimensions": {
+    "x": 170,
+    "y": 110,
+    "z": 170
+   },
+   "shapeType": "box",
+   "collisionless": true,
+   "skyboxMode": "enabled",
+   "skybox": {
+    "color": {
+     "red": 255,
+     "green": 255,
+     "blue": 255
+    },
+    "url": "http://127.0.0.1:11110/models/hillside-house/sky.jpg"
+   },
+   "keyLightMode": "enabled",
+   "keyLight": {
+    "color": {
+     "red": 255,
+     "green": 236,
+     "blue": 205
+    },
+    "intensity": 3.2,
+    "direction": {
+     "x": 0.5437,
+     "y": -0.5734,
+     "z": -0.6129
+    },
+    "castShadows": true
+   },
+   "ambientLightMode": "enabled",
+   "ambientLight": {
+    "ambientIntensity": 0.9,
+    "ambientURL": "http://127.0.0.1:11110/models/hillside-house/sky.jpg"
+   },
+   "bloomMode": "enabled",
+   "bloom": {
+    "bloomIntensity": 0.18,
+    "bloomThreshold": 0.75,
+    "bloomSize": 0.7
+   }
+  }
+ ]
+}

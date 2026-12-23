@@ -234,6 +234,15 @@ on it.
 ### Dashboard SOTA pages
 Chat (backend LLM proxy, 4 personalities), Settings (proxy-based LLM detect + GPU), Inbox, Tools, Skills, Logs, domain switcher + hero actions (domain/bridge start), hosting + invite docs, and Logs pages built and verified. TypeScript and Biome check clean. All pages have `data-testid` attributes for CUA/Playwright targeting.
 
+## Hillside house (2026-12-23, unreleased)
+
+- [x] Exported, placed and walkable by test (`tests/unit/test_hillside_house.py`); spawn and remove
+  run through the real backend and bridge script against `tests/bridge_harness/fake_overte.mjs`
+- [ ] **Never seen in a real Overte client.** Check on Goliath: do all 12 models load; floors, stairs
+  and windows collide (`compoundShapeURL`, 152 blocks); lamp, fire and sun brightness; sky
+  orientation; leaf edges; frame rate in VR
+- [ ] Model URLs are `127.0.0.1`, so only a client on the backend's own machine can see it
+
 ## Remaining
 
 - [ ] End-to-end: spawn Nekomimi-chan GLB with dance script in Overte, verify joints and textures work

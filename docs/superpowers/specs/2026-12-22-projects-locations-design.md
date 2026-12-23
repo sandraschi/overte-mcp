@@ -349,8 +349,8 @@ Live testing on Goliath is the part most likely to stretch this.
 
 An original design in the organic mid-century manner (stone chimney core, stacked cantilevered
 terraces, water running underneath), not a copy of Fallingwater. Source: `assets-src/hillside-house/`
-(plain Blender Python, runs headless or in Blender through blender-mcp). Pictures come first;
-the Overte version follows once the look is approved:
+(plain Blender Python, runs headless or in Blender through blender-mcp). Look approved
+2026-12-23; the Overte version is in `models/hillside-house/` and still needs its first live look:
 
 - Exported as a few GLB models (terrain and stream, structure, interior, one per plant type), so
   it stays far below the 200-object limit. Trees are repeated instances of a few models.
@@ -358,4 +358,4 @@ the Overte version follows once the look is approved:
   collide against dense masonry.
 - Live extras as Overte entities: fire particles and warm lights, reusing the prop parts.
 - Budget to check on Goliath in VR: about 1 million triangles or fewer in view, textures at most
-  1024 px. The picture version is not optimised for this.
+  1024 px. Built at about 340,000.

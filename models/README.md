@@ -34,6 +34,19 @@ Entities.addEntity({
 **Full visual:** Open the Marble player in a Web entity:
 `https://marble.worldlabs.ai/world/3f15df65-cae3-4fe9-8e94-422b557cc2d0`
 
+## Hillside house (generated, no outside assets)
+
+| File | Description |
+|------|-------------|
+| `hillside-house/scene.json` | 24 entities; import with `overte_scene_import` or `just house-spawn` |
+| `hillside-house/*.glb` | Structure, interior, terrain, rocks, glass, water, falls, shrubs, trees (30 MB in all) |
+| `hillside-house/structure-collision.obj` | Collision blocks |
+| `hillside-house/sky.jpg` | Skybox and ambient light |
+
+**Spawn:** `overte_scene_import(url="http://127.0.0.1:11110/models/hillside-house/scene.json", offset=[0, 50, -300])`
+
+Source and regeneration: `assets-src/hillside-house/README.md`.
+
 ## Conversion Pipelines
 
 - **VRM->GLB:** `scripts/vrm_to_glb_converter.py` (Blender 4.4 headless)

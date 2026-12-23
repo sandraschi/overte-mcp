@@ -119,9 +119,12 @@ def gz(x, y):
 
 
 def build_terrain():
-    n = 330
+    n = 170 if kit.LITE else 330
+    reach = 78 if kit.LITE else 46
     ax = np.linspace(-1, 1, n)
-    cx = 46 * (0.45 * ax + 0.55 * ax**3)  # finer near the house
+    cx = reach * (
+        (0.28 * ax + 0.72 * ax**3) if kit.LITE else (0.45 * ax + 0.55 * ax**3)
+    )  # finer near the house
     X, Y = np.meshgrid(cx, cx + 0.0)
     H = ground(X.ravel(), Y.ravel()).reshape(X.shape)
     s, d = nearest(X.ravel(), Y.ravel())
@@ -263,7 +266,7 @@ def build_rocks():
         ):
             c = p + nrm * w0 + q * f0
             m.rock((c[0], c[1], zt + z0), (sz, sz * 0.85, sz * 0.6), "rock", int(w0 * 100 + D * 7))
-    for k in range(340):
+    for k in range(170 if kit.LITE else 340):
         s = rr.uniform(4, SS[-1] - 4)
         i = min(int(np.searchsorted(SS, s)) - 1, len(SP) - 2)
         q = (SP[i + 1] - SP[i]) / SEG[i]
@@ -303,6 +306,14 @@ def tray(m, x0, x1, y0, y1, top, par="swe", h=0.88, thick=0.42):
 def glaze(m, g, a0, a1, fixed, z0, z1, axis="x", n=4, rows=(0.62,), door=None):
     """Red steel window band; `door` = bay index left open."""
     d, w = 0.035, 0.028
+    for i in range(n):  # panes block people; the open door bay does not
+        if i != door:
+            u0, u1 = a0 + i * (a1 - a0) / n, a0 + (i + 1) * (a1 - a0) / n
+            g.solids.append(
+                (u0, u1, fixed - 0.05, fixed + 0.05, z0, z1)
+                if axis == "x"
+                else (fixed - 0.05, fixed + 0.05, u0, u1, z0, z1)
+            )
 
     def bar(u0, u1, v0, v1, dd=d):
         if axis == "x":
@@ -338,6 +349,7 @@ def build_house():
         Mesh("Glass"),
     )
 
+    co.all_solid = True
     # chimney mass, with the hearth open to the living room
     X0, X1, Y0, Y1 = -2.7, 0.7, 2.6, 4.5
     st.stone(X0, X1, Y0, Y1, -3.2, 0.0, 1)
@@ -360,7 +372,20 @@ def build_house():
     co.box(-7.0, 6.4, -1.8, 6.4, -0.42, -0.02, "concrete")
     co.box(-6.6, 6.0, -1.7, 6.0, -0.03, 0.0, "flag")
     tray(co, -7.6, 6.2, -7.1, -1.7, 0.0)
-    tray(co, 6.0, 10.4, -3.4, 2.2, 0.0, "sen")
+    tray(co, 6.0, 10.4, -3.4, 2.2, 0.0, "se")
+    for a, b in ((6.0, 7.5), (9.2, 10.396)):
+        co.box(a, b, 2.0, 2.196, -0.42, 0.88, "concrete", 0.085, 3)
+    # the way in: a flagged path from the hillside through the gap
+    co.box(7.5, 9.2, 2.1, 4.5, -0.9, -0.004, "flag", 0.03, 1)
+    top, y = 0.0, 4.5
+    for i in range(16):  # stone stair up the hillside, never more than 24 cm a step
+        want = max(gz(8.35, y + 0.3) + 0.05, top)
+        if want > top + 0.06:
+            top += min(0.24, want - top)
+        co.box(
+            7.6 + 0.06 * (i % 3), 9.1 - 0.05 * (i % 2), y, y + 0.44, top - 0.6, top, "flag", 0.03, 1
+        )
+        y += 0.36
     # level 2 slab with a stair opening (x 4.4..5.9, y 0.6..5.4)
     for b in (
         (-7.4, 4.4, -2.7, 6.7),
@@ -377,7 +402,8 @@ def build_house():
     tray(co, -11.6, 2.4, -4.3, 0.6, 3.1, "sw", 0.82)
     co.box(-11.596, -7.4, 0.4, 0.604, 2.68, 3.916, "concrete", 0.085, 3)
     co.box(2.2, 2.4, -4.296, 0.6, 2.676, 3.916, "concrete", 0.085, 3)
-    co.box(-6.6, 6.0, 0.6, 6.0, 3.07, 3.10, "oak")
+    for b in ((-6.6, 4.4, 0.6, 6.2), (5.9, 6.0, 0.6, 6.2), (4.4, 5.9, 5.4, 6.2)):
+        co.box(*b, 3.07, 3.10, "oak")
     co.box(2.4, 6.7, -2.7, 0.6, 3.07, 3.10, "flag")
     co.box(6.504, 6.704, -2.7, 0.6, 2.8, 3.916, "concrete", 0.085, 3)
     co.box(2.4, 6.7, -2.85, -2.65, 2.72, 3.92, "concrete", 0.085, 3)
@@ -585,7 +611,7 @@ def build_interior():
     ):
         d = Vector((math.cos(math.radians(a)), math.sin(math.radians(a)), 0)) * 0.48
         f.cyl(Vector((x, y, z)) - d, Vector((x, y, z)) + d, 0.075, 0.065, "bark", 10)
-    for i in range(9):
+    for i in range(0 if kit.LITE else 9):  # Overte gets a live fire instead
         x, y, h = -1.38 + i * 0.095, 3.1 + rr.uniform(-0.12, 0.12), rr.uniform(0.25, 0.55)
         w = 0.07
         li.quad(
@@ -880,7 +906,7 @@ def scatter(cams):
         col.objects.link(ob)
 
     tries = 0
-    while len(placed) < 230 and tries < 20000:
+    while len(placed) < (120 if kit.LITE else 230) and tries < 20000:
         tries += 1
         x, y = rr.uniform(-42, 42), rr.uniform(-40, 42)
         _, d = nearest(x, y)
@@ -893,7 +919,7 @@ def scatter(cams):
         placed.append((x, y))
         put(rr.choices(kinds, (3, 4, 2, 3, 4, 3))[0], x, y, rr.uniform(0.75, 1.2))
     n = 0
-    while n < 700:
+    while n < (300 if kit.LITE else 700):
         x, y = rr.uniform(-28, 28), rr.uniform(-28, 26)
         _, d = nearest(x, y)
         if abs(d[0]) < 2.6 or (-8.0 < x < 11 and -6 < y < 7.4):

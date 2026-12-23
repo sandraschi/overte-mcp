@@ -10,6 +10,9 @@ import numpy as np
 from mathutils import Matrix, Vector
 from PIL import Image, ImageDraw
 
+# Set by export_overte.py before building: fewer triangles, same shapes.
+LITE = False
+
 TEX = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tex")
 os.makedirs(TEX, exist_ok=True)
 RNG = random.Random(7)
@@ -305,6 +308,7 @@ def needles():
 
 
 # ---------------------------------------------------------------- materials
+SOLIDS: dict[str, list[tuple[float, ...]]] = {}
 MATS: dict[str, bpy.types.Material] = {}
 TILE: dict[str, float] = {}
 GRAIN = {"walnut", "cypress", "oak"}
@@ -410,6 +414,9 @@ class Mesh:
         self.bm = bmesh.new()
         self.uv = self.bm.loops.layers.uv.new("UVMap")
         self.slots: list[str] = []
+        # Convex blocks (x0, x1, y0, y1, z0, z1) people should bump into; used for collision.
+        self.solids: list[tuple[float, ...]] = []
+        self.all_solid = False
 
     def slot(self, mat):
         if mat not in self.slots:
@@ -430,6 +437,8 @@ class Mesh:
 
     def box(self, x0, x1, y0, y1, z0, z1, mat, bevel=0.0, seg=2, rot=None, skip=()):
         """Axis-aligned box in metres. rot = Matrix applied after the UVs."""
+        if self.all_solid:
+            self.solids.append((x0, x1, y0, y1, z0, z1))
         s = self.slot(mat)
         cs = [(x, y, z) for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)]
         vs = [self.bm.verts.new(c) for c in cs]
@@ -541,7 +550,7 @@ class Mesh:
     def rock(self, c, r, mat, seed=0):
         """Broken, slabby boulder: a sphere cut by random planes."""
         rr = random.Random(seed)
-        vs = bmesh.ops.create_icosphere(self.bm, subdivisions=3, radius=1)["verts"]
+        vs = bmesh.ops.create_icosphere(self.bm, subdivisions=2 if LITE else 3, radius=1)["verts"]
         pl = [
             (
                 Vector((rr.gauss(0, 1), rr.gauss(0, 1), rr.gauss(0, 0.8))).normalized(),
@@ -583,6 +592,7 @@ class Mesh:
 
     def stone(self, x0, x1, y0, y1, z0, z1, seed=0, sides="nesw", out=0.05, inset=0.08):
         """Rubble-ledge masonry: a core box faced with courses of thin, uneven stones."""
+        self.solids.append((x0, x1, y0, y1, z0, z1))
         r = random.Random(f"{x0},{y0},{z0},{seed}")
         self.box(x0 + inset, x1 - inset, y0 + inset, y1 - inset, z0, z1, "stoneB")
         z = z0
@@ -620,6 +630,7 @@ class Mesh:
         for s in self.slots:
             me.materials.append(MATS[s])
         ob = bpy.data.objects.new(self.name, me)
+        SOLIDS[self.name] = self.solids
         (coll or bpy.context.scene.collection).objects.link(ob)
         return ob
 

@@ -86,6 +86,14 @@ cua-webapp-test:
     powershell.exe -NoProfile -File "{{justfile_directory()}}/scripts/just/cua-webapp-test.ps1"
 
 
+# Put the hillside house into the running domain (needs backend + bridge)
+house-spawn:
+    Set-Location '{{justfile_directory()}}'; uv run python scripts/hillside_house.py spawn
+
+# Take the hillside house out again
+house-remove:
+    Set-Location '{{justfile_directory()}}'; uv run python scripts/hillside_house.py remove
+
 # Pre-commit hook (ruff + pyright + biome)
 precommit: typecheck
     uv run ruff check src/ tests/
