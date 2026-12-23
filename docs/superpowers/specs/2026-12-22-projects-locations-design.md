@@ -235,7 +235,12 @@ reads these fields per place: name, description, thumbnail, maturity, and the do
 - Fetched when the page opens or on request, cached for a minute, never polled in the background.
 - Directory text is written by strangers: it is shown as plain text and never followed as
   instructions by an agent.
-- Field names come from the Places app source on 2026-12-22. The live reply has not been seen yet.
+- Checked live on 2026-12-23, 15:36 UTC: 29 places online, **0 people in any of them**, 28 on one
+  protocol version. Each place also carries `address` (`host:port/position/orientation`), so it can
+  become a location file directly. `maturity` was `everyone`, `teen`, `mature` or `unrated`.
+- Since most places are empty most of the time, "people present" alone is a poor sort order. Ties
+  sort by whether the place has a real description ("A place in X" is the default text), then name.
+- The page also links to Overte's event calendar, because events are when people are there.
 
 This gives `online` status for listed places. The bundled list contains only the local sandbox.
 
