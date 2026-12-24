@@ -7,6 +7,14 @@ All notable changes to this project will be documented in this file. The format 
 ## [Unreleased]
 
 ### Added
+- Locations page (`/locations`): saved places with add, edit, delete, copy and hop in, and a
+  Discover tab with the public places online now from Overte's own directory. Hopping in
+  through a `hifi://` link has **not been tried with a real client** yet.
+- Shared library `~/.xr-library` (`library.py`, format version 1), with cases for xrcraft in
+  `tests/fixtures/xr-library`. Project files are validated and listed; saving and spawning them follows.
+- MCP tools `overte_library_list`, `overte_library_get`, `overte_library_delete`,
+  `overte_location_save`, `overte_places_browse` (28 tools now).
+- `just project-spikes`: answers, in a real domain, how parented copies move and delete.
 - Hillside house (`models/hillside-house/`): a furnished mid-century house over a stream, 24
   entities, about 340,000 triangles, 30 MB, with collision, fire, lamps, sky and sun.
   `just house-spawn` / `just house-remove`, or `overte_scene_import` with its `scene.json`.
@@ -18,6 +26,10 @@ All notable changes to this project will be documented in this file. The format 
   registry. Uploads `overte-mcp.mcpb` and `install.ps1` too, for the README one-liner.
 
 ### Fixed
+- Dashboard: a CSS reset switched off every Tailwind padding and margin class, so text sat
+  against the edges on all pages.
+- Dashboard: "Copy invite link" used the admin page's port (40100), which guests cannot join on.
+  The link now has no port, so clients use the default 40102.
 - The PyInstaller sidecar (and so the NSIS app) served an empty prop catalogue and had no
   packaged bridge script: `overte-mcp-backend.spec` now ships `data/props`, `data/scripts`
   and the bridge as `overte_mcp/_data`, like the wheel.

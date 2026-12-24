@@ -29,6 +29,7 @@ from . import __version__
 from . import domain_admin as _da
 from . import paths as _paths
 from .bridge_hub import hub
+from .library_routes import router as library_router
 from .models import (
     DomainStatusInput,
     EntityAnimateInput,
@@ -171,6 +172,7 @@ app.add_middleware(
 # Zones, scene import, content backups, permissions, server-script status.
 app.include_router(world_router)
 app.include_router(props_router)
+app.include_router(library_router)
 
 
 @app.get("/health")
@@ -301,6 +303,53 @@ async def list_tools():
                     "name": {"type": "string"},
                     "color": {"type": "array", "items": {"type": "number"}},
                     "permanent": {"type": "boolean", "default": True},
+                },
+            },
+            {
+                "name": "overte_library_list",
+                "description": "List saved locations or projects from ~/.xr-library and the bundled ones.",
+                "inputSchema": {"section": {"type": "string", "enum": ["locations", "projects"]}},
+            },
+            {
+                "name": "overte_library_get",
+                "description": "Read one saved location or project.",
+                "inputSchema": {
+                    "section": {"type": "string", "enum": ["locations", "projects"]},
+                    "item_id": {"type": "string", "required": True},
+                },
+            },
+            {
+                "name": "overte_library_delete",
+                "description": "Delete a saved item's file (needs confirm).",
+                "inputSchema": {
+                    "section": {"type": "string", "enum": ["locations", "projects"]},
+                    "item_id": {"type": "string", "required": True},
+                    "confirm": {"type": "boolean", "default": False},
+                },
+            },
+            {
+                "name": "overte_location_save",
+                "description": "Save a location, or change one by revision.",
+                "inputSchema": {
+                    "item_id": {"type": "string", "required": True},
+                    "name": {"type": "string"},
+                    "address": {"type": "string"},
+                    "platform": {"type": "string"},
+                    "description": {"type": "string"},
+                    "notes": {"type": "string"},
+                    "tags": {"type": "array", "items": {"type": "string"}},
+                    "revision": {"type": "integer"},
+                },
+            },
+            {
+                "name": "overte_places_browse",
+                "description": "Browse public Overte places online now, busiest first.",
+                "inputSchema": {
+                    "rating": {
+                        "type": "string",
+                        "enum": ["everyone", "teen", "all"],
+                        "default": "everyone",
+                    }
                 },
             },
             {
@@ -446,6 +495,11 @@ async def diagnostics():
             {"name": "overte_fixture_spawn"},
             {"name": "overte_props_list"},
             {"name": "overte_prop_spawn"},
+            {"name": "overte_library_list"},
+            {"name": "overte_library_get"},
+            {"name": "overte_library_delete"},
+            {"name": "overte_location_save"},
+            {"name": "overte_places_browse"},
             {"name": "overte_zone_spawn"},
             {"name": "overte_scene_import"},
             {"name": "overte_content_backups"},
@@ -482,6 +536,11 @@ async def capabilities():
             "overte_fixture_spawn",
             "overte_props_list",
             "overte_prop_spawn",
+            "overte_library_list",
+            "overte_library_get",
+            "overte_library_delete",
+            "overte_location_save",
+            "overte_places_browse",
             "overte_zone_spawn",
             "overte_scene_import",
             "overte_content_backups",

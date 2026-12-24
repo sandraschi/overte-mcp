@@ -50,7 +50,7 @@ works when you want to watch. See [docs/ONBOARDING.md](docs/ONBOARDING.md).
 | **Hands-in** | Entity properties (position, scale, type), JS behavior scripts, GLB/FBX/OBJ model URLs | Via MCP tool calls or the dashboard's Entities/Scripting pages |
 | **Hands-out** | Live domain-server telemetry, spawned in-world entities, animated/scripted entities | Real result or an error saying why (`bridge_not_connected`, `domain_unreachable`, ...); no simulated mode |
 
-**Tools** — **23 MCP tools**. Per-row status says what was verified live and on which Overte version; the project is checked against 2026.10.1, the latest upstream tag on 2026-12-20 (the list is checked against the code by `tests/unit/test_docs_consistency.py`):
+**Tools** — **28 MCP tools**. Per-row status says what was verified live and on which Overte version; the project is checked against 2026.10.1, the latest upstream tag on 2026-12-20 (the list is checked against the code by `tests/unit/test_docs_consistency.py`):
 
 | Tool | Status |
 |------|--------|
@@ -60,6 +60,8 @@ works when you want to watch. See [docs/ONBOARDING.md](docs/ONBOARDING.md).
 | `overte_script_inject` | **Verified live**: in-world JS behavior injection; `server=True` attaches a server script |
 | `overte_entity_update` / `overte_entity_delete` / `overte_entity_animate` | Live-only entity lifecycle (move/resize, delete, spin/bob/bounce). Update and delete **verified live** 2026-12-04; animate is not covered by the live e2e |
 | `overte_nearby_entities` / `overte_fixture_spawn` | Live world search + gripper test fixtures (box/cup/ball/table/chair). Nearby **verified live** 2026-12-04; fixture spawn with a position has not been run live |
+| `overte_library_list` / `overte_library_get` / `overte_library_delete` / `overte_location_save` | **Unreleased.** Saved locations in `~/.xr-library` (format shared with xrcraft). Files only, needs no Overte. Projects can be listed, read and deleted, not yet saved or spawned |
+| `overte_places_browse` | **Unreleased.** Public places online now, from Overte's live directory. Read against the real directory 2026-12-24; joining a place from it is not verified |
 | `overte_props_list` / `overte_prop_spawn` | **New in 0.4.0.** 27 ready-made props in 8 categories. Unit and bridge-harness tested only; **not live**, not verified on any Overte version (see STATUS.md) |
 | `overte_zone_spawn` / `overte_scene_import` | Skybox/sun/haze zones; whole scenes in one call. **Verified live** 2026-12-05 |
 | `overte_content_backups` / `overte_content_backup_create` / `overte_content_backup_restore` / `overte_content_backup_delete` | Domain-server content archives. **Verified live** 2026-12-05 |
@@ -83,6 +85,7 @@ works when you want to watch. See [docs/ONBOARDING.md](docs/ONBOARDING.md).
 | Logs | `/logs` | Ring-buffer log viewer with level filter |
 | Inbox | `/inbox` | Server events needing attention (search/filter/sort/paginate) |
 | World Map | `/map` | Top-down live view, Y slice, select and nudge entities (controller pad + keys), duplicate/delete, prop palette |
+| Locations | `/locations` | Saved places: add, edit, delete, copy, hop in. Discover: public places online now, from Overte's directory |
 | Models | `/models` | Model depot: upload, list, spawn |
 | Textures | `/textures` | Texture depot |
 | Backups | `/backups` | Local depot zip backups and restore (domain content backups are MCP tools) |

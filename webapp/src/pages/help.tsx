@@ -321,6 +321,17 @@ export function HelpPage() {
 
         {activeTab === "build" && (
           <div className="space-y-6">
+            <div id="locations" className="glass-panel space-y-4">
+              <h4 className="font-bold uppercase tracking-wider text-white">Locations</h4>
+              <p>
+                The <strong>Locations</strong> page (<code>/locations</code>) keeps places to hop
+                into. Each is a small file in <code>.xr-library</code> in your home folder. The
+                Discover tab asks Overte's directory which public places are online now; it starts
+                with places rated for everyone, and most places are unrated, so choose "All" to see
+                them. Agents use <code>overte_library_list</code>, <code>overte_location_save</code>{" "}
+                and <code>overte_places_browse</code>.
+              </p>
+            </div>
             <div id="world-building" className="glass-panel space-y-4">
               <div className="flex items-center gap-2 border-b border-white/[0.05] pb-2">
                 <BookOpen className="w-4 h-4 text-amber-500" />

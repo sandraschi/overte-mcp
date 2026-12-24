@@ -9,11 +9,15 @@ export class ApiError extends Error {
   }
 }
 
-export async function mapApi<T>(path: string, body?: unknown): Promise<T> {
+export async function mapApi<T>(
+  path: string,
+  body?: unknown,
+  method = body === undefined ? "GET" : "POST",
+): Promise<T> {
   let res: Response;
   try {
     res = await fetch(apiUrl(path), {
-      method: body === undefined ? "GET" : "POST",
+      method,
       headers: body === undefined ? undefined : { "Content-Type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
     });

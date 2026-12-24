@@ -89,6 +89,10 @@ remaining work.
 | `overte_fixture_spawn` | MUTATING | bridge | Preset props. Headless: pass a position. |
 | `overte_props_list` | READ_ONLY | none | Catalogue of ready-made props (`data/props/catalogue.json`). |
 | `overte_prop_spawn` | MUTATING | bridge | Spawns every part of a catalogue prop; rolls back on a failed part. |
+| `overte_library_list` / `_get` | READ_ONLY | none | Saved locations and projects in `~/.xr-library`, plus bundled ones (`library.py`). |
+| `overte_library_delete` | DESTRUCTIVE | none | Deletes the file (`confirm=True`). |
+| `overte_location_save` | MUTATING | none | Create or change a location; revision checked. |
+| `overte_places_browse` | READ_ONLY | internet | Overte's live places directory (`places.py`). |
 | `overte_zone_spawn` | MUTATING | bridge | Zone with skybox, sun, ambient, haze. |
 | `overte_scene_import` | MUTATING | bridge | Many entities in one call, parents first. |
 | `overte_content_backups` | READ_ONLY | domain-server admin API | List the domain's content archives. |
@@ -99,7 +103,7 @@ remaining work.
 | `overte_sampling_assist` | READ_ONLY | none | Multi-step guidance via `ctx.sample()`. |
 | `overte_shutdown` | MUTATING | none | Orderly self-termination (`confirm=True`). |
 
-That is all 23 tools; parameters are in [TOOLS.md](TOOLS.md).
+That is all 28 tools; parameters are in [TOOLS.md](TOOLS.md).
 
 ## Honest Contract (no simulated mode)
 

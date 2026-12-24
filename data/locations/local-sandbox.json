@@ -1,0 +1,11 @@
+{
+  "format": "xr-location",
+  "format_version": 1,
+  "id": "local-sandbox",
+  "name": "Local sandbox",
+  "description": "The Overte domain on this computer.",
+  "revision": 1,
+  "platform": "overte",
+  "address": "hifi://localhost/0,1,0",
+  "tags": ["local"]
+}

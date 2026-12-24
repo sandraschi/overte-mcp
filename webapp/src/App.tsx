@@ -15,6 +15,7 @@ const ChatPage = page(() => import("./pages/chat"), "ChatPage");
 const EntitiesPage = page(() => import("./pages/entities"), "EntitiesPage");
 const HelpPage = page(() => import("./pages/help"), "HelpPage");
 const InboxPage = page(() => import("./pages/inbox"), "InboxPage");
+const LocationsPage = page(() => import("./pages/locations"), "LocationsPage");
 const LogsPage = page(() => import("./pages/logs"), "LogsPage");
 const MapPage = page(() => import("./pages/map"), "MapPage");
 const ModelsPage = page(() => import("./pages/models"), "ModelsPage");
@@ -56,6 +57,7 @@ function App() {
               <Route path="/backups" element={<BackupsPage />} />
               <Route path="/help" element={<HelpPage />} />
               <Route path="/inbox" element={<InboxPage />} />
+              <Route path="/locations" element={<LocationsPage />} />
               <Route path="/logs" element={<LogsPage />} />
               <Route path="/scripting" element={<ScriptingPage />} />
               <Route path="/settings" element={<SettingsPage />} />

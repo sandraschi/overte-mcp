@@ -592,7 +592,8 @@ export function Dashboard() {
             data-testid="domain-copy-invite"
             disabled={!host}
             onClick={async () => {
-              const link = `hifi://${host}:${port}`;
+              // No port: guests use the domain's UDP port (default 40102), not the admin page's.
+              const link = `hifi://${host}`;
               try {
                 await navigator.clipboard.writeText(link);
                 setInviteNote(`Copied ${link} — send it to whoever you want in.`);

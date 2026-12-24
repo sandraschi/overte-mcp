@@ -243,6 +243,14 @@ Chat (backend LLM proxy, 4 personalities), Settings (proxy-based LLM detect + GP
   orientation; leaf edges; frame rate in VR
 - [ ] Model URLs are `127.0.0.1`, so only a client on the backend's own machine can see it
 
+## Library and locations (2026-12-24, unreleased)
+
+- [x] Step 3 and the first half of step 6 of the projects/locations design: format, storage, shared
+  cases, Locations page, live directory. The directory was read for real on 2026-12-24
+- [ ] **`hifi://` links not tried with a real client**, neither while it is closed nor running
+- [ ] Run `just project-spikes` on Goliath before building project spawn and move
+- [ ] `overte_location_go` (hop from a tool) and "show on map" are not built
+
 ## Remaining
 
 - [ ] End-to-end: spawn Nekomimi-chan GLB with dance script in Overte, verify joints and textures work

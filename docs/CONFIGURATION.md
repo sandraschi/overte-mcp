@@ -8,6 +8,8 @@
 | `MCP_PORT` | `11110` | MCP host port for dual-transport (set by Tauri `backend.rs` at spawn) |
 | `MCP_HOST` | `127.0.0.1` | MCP host bind address |
 | `SERVER_API_URL` | `http://127.0.0.1:11110` | HTTP daemon URL the stdio proxy probes on startup — see [ARCHITECTURE.md](ARCHITECTURE.md)'s dual-transport section |
+| `XR_LIBRARY_DIR` | `~/.xr-library` | Saved locations and projects, shared with xrcraft |
+| `OVERTE_DIRECTORY_URL` | `https://mv.overte.org/server` | Places directory behind the Discover tab |
 
 Copy `.env.example` to `.env` and edit as needed.
 

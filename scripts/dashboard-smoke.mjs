@@ -113,6 +113,11 @@ try {
   check("step 2 has an Install button", (await installBtn()) === 1);
   check("step 4 has an Open World Map link", (await step(4).locator('a[href="/map"]').count()) === 1);
   check("LLM onboarding-cue is kept", (await page.locator("[data-testid=onboarding-cue]").count()) === 1);
+  // Guests join on the UDP port (40102, the default), never on the admin page's port.
+  await page.locator("[data-testid=domain-copy-invite]").click();
+  const note = (await page.locator("[data-testid=domain-invite-note]").textContent()) ?? "";
+  check("invite link leaves out the admin port", note.includes("hifi://localhost") && !note.includes("40100"), note);
+
   mkdirSync(path.join(root, "reports"), { recursive: true });
   await page.screenshot({ path: path.join(root, "reports", "dashboard-smoke.png") });
 
