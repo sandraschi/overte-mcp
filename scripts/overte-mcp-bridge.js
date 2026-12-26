@@ -14,7 +14,7 @@
 // point at itself, so the same file works on any host/port.
 
 (function () {
-    var BRIDGE_VERSION = "2.2.0";
+    var BRIDGE_VERSION = "2.3.0";
     var WS_URL = "ws://localhost:11110/api/overte/ws";
 
     var MODE = (typeof Agent !== "undefined" && typeof MyAvatar === "undefined") ? "agent" : "interface";
@@ -93,6 +93,44 @@
         reply(reqId, sock, { status: "error", message: String(message), code: code || "bridge_error" });
     }
 
+    // Is the entity known to this script?
+    function known(id) {
+        var p = Entities.getEntityProperties(id, ["type"]);
+        return !!(p && p.type && p.type !== "Unknown");
+    }
+
+    // Where entities were placed or last seen, by id. The entity server leaves out what looks
+    // too small from the viewer, so a small thing far away is only received from close by.
+    var seenAt = {};
+
+    // Run found() once the entity is known here, else answer not_found. Overte ignores an edit
+    // or delete of an entity the script has not received, without any error.
+    function withEntity(reqId, sock, id, found) {
+        function look(center, radius, otherwise) {
+            afterQuery(center, radius, function () {
+                try {
+                    if (known(id)) {
+                        found();
+                    } else {
+                        otherwise();
+                    }
+                } catch (err) {
+                    fail(reqId, sock, err);
+                }
+            });
+        }
+        function wide() {
+            look(null, null, function () {
+                fail(reqId, sock, "entity " + id + " not found. If it is small and far from the origin, search near it first (find nearby), then try again.", "not_found");
+            });
+        }
+        if (HAS_VIEWER && seenAt[id]) {
+            look(seenAt[id], 10, wide);
+        } else {
+            wide();
+        }
+    }
+
     function hello(sock) {
         sendJSON({
             type: "hello",
@@ -139,6 +177,9 @@
                     fail(reqId, sock, "Entities.addEntity returned no id", "spawn_failed");
                     return;
                 }
+                if (props.position) {
+                    seenAt[newId] = props.position;
+                }
                 reply(reqId, sock, { status: "success", entity_id: newId, mode: MODE });
             } catch (err) {
                 fail(reqId, sock, err);
@@ -156,43 +197,38 @@
         }
 
         if (action === "update") {
-            try {
-                Entities.editEntity(msg.entity_id, msg.properties || {});
+            withEntity(reqId, sock, msg.entity_id, function () {
+                var change = msg.properties || {};
+                Entities.editEntity(msg.entity_id, change);
+                if (change.position) {
+                    seenAt[msg.entity_id] = change.position;
+                }
                 reply(reqId, sock, { status: "success" });
-            } catch (err) {
-                fail(reqId, sock, err);
-            }
+            });
             return;
         }
 
         if (action === "delete") {
-            try {
+            withEntity(reqId, sock, msg.entity_id, function () {
                 Entities.deleteEntity(msg.entity_id);
-                reply(reqId, sock, { status: "success" });
-            } catch (err) {
-                fail(reqId, sock, err);
-            }
+                Script.setTimeout(function () {
+                    if (known(msg.entity_id)) {
+                        fail(reqId, sock, "entity " + msg.entity_id + " is still there; it may be locked", "not_deleted");
+                    } else {
+                        delete seenAt[msg.entity_id];
+                        reply(reqId, sock, { status: "success" });
+                    }
+                }, 300);
+            });
             return;
         }
 
         if (action === "get_entity") {
-            afterQuery(null, null, function () {
-                try {
-                    var wanted = msg.properties || ["name", "type", "position", "rotation", "dimensions", "parentID", "visible", "intensity", "color", "lifetime"];
-                    // "type" doubles as the existence check below, so always ask for it.
-                    if (wanted.length && wanted.indexOf("type") < 0) {
-                        wanted = wanted.concat(["type"]);
-                    }
-                    var props = wanted.length ? Entities.getEntityProperties(msg.entity_id, wanted)
-                                              : Entities.getEntityProperties(msg.entity_id);
-                    if (!props || !props.type || props.type === "Unknown") {
-                        fail(reqId, sock, "entity " + msg.entity_id + " not found (or not visible to this script)", "not_found");
-                        return;
-                    }
-                    reply(reqId, sock, { status: "success", properties: props });
-                } catch (err) {
-                    fail(reqId, sock, err);
-                }
+            withEntity(reqId, sock, msg.entity_id, function () {
+                var wanted = msg.properties || ["name", "type", "position", "rotation", "dimensions", "parentID", "visible", "intensity", "color", "lifetime"];
+                var props = wanted.length ? Entities.getEntityProperties(msg.entity_id, wanted)
+                                          : Entities.getEntityProperties(msg.entity_id);
+                reply(reqId, sock, { status: "success", properties: props });
             });
             return;
         }
@@ -218,6 +254,7 @@
                         if (wantName && String(p.name || "").toLowerCase().indexOf(wantName) < 0) {
                             continue;
                         }
+                        seenAt[ids[i]] = p.position;
                         items.push({ id: ids[i], name: p.name, type: p.type, position: p.position,
                                      rotation: p.rotation, dimensions: p.dimensions, modelURL: p.modelURL, lifetime: p.lifetime,
                                      parentID: p.parentID });

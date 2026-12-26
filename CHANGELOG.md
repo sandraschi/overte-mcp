@@ -22,6 +22,11 @@ All notable changes to this project will be documented in this file. The format 
   registry. Uploads `overte-mcp.mcpb` and `install.ps1` too, for the README one-liner.
 
 ### Fixed
+- Bridge 2.3.0: changing or deleting an entity the headless bridge had not received did
+  nothing and still answered success, so small things far from the origin were never deleted.
+  It now looks where it placed or last saw the entity, checks after deleting, and answers
+  `not_found` or `not_deleted` otherwise. Verified live on Overte 2026.10.1 through XRCraft,
+  which ships the same script.
 - The PyInstaller sidecar (and so the NSIS app) served an empty prop catalogue and had no
   packaged bridge script: `overte-mcp-backend.spec` now ships `data/props`, `data/scripts`
   and the bridge as `overte_mcp/_data`, like the wheel.
