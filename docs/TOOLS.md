@@ -174,10 +174,22 @@ REST twin: `POST /api/shutdown`.
 
 ## `overte_sampling_assist`
 
-Multi-step planning helper via `ctx.sample()` when the MCP host supports
-sampling. Read-only; returns a static plan when sampling isn't available.
-Not yet independently verification-tracked in `STATUS.md` — treat as
-best-effort.
+Multi-step planning helper. Sends the goal and this server's tool list to a local LLM
+through the backend's `/api/llm` proxy and returns the model's ordered list of tool calls.
+Read-only: the plan is advice, nothing in the world changes.
+
+It does not use MCP sampling. FastMCP 4 has no `ctx.sample` (server-initiated sampling is
+deprecated in MCP, SEP-2577); the name is kept so existing callers keep working.
+
+Parameters: `goal` (required), `provider` (`ollama`, `lmstudio` or `vllm`), `model`.
+Defaults: `OVERTE_MCP_PLAN_PROVIDER` / `OVERTE_MCP_PLAN_MODEL`, else the first running
+provider and its first non-embedding model.
+
+Returns `data: {plan, llm_used, provider, model}`. It fails with the reason, and
+`plan: null`, when the backend is down, no provider is running, the provider has no chat
+model, or the chat call fails. It never returns a canned plan.
+
+Tested against a fake backend and a stand-in Ollama; not yet run against a real model.
 
 ## `overte_props_list` / `overte_prop_spawn`
 

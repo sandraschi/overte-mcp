@@ -74,8 +74,10 @@ Attach or update a JavaScript behavior script on an existing entity.
   injected into script scope).
 
 ### overte_sampling_assist (READ_ONLY)
-Get multi-step Overte operation guidance via MCP sampling (FastMCP 3.1+) when the host
-supports it; falls back to a static plan otherwise. Parameters: `goal`.
+Plan a multi-step goal as an ordered list of tool calls, written by a local LLM (Ollama,
+LM Studio or vLLM) through the backend's `/api/llm` proxy. No MCP sampling (FastMCP 4 has
+none). Fails with the reason when no backend, provider or chat model is available; never a
+canned plan. Parameters: `goal`, optional `provider`, `model`.
 
 ### overte_shutdown (DESTRUCTIVE)
 Orderly self-termination for agents and the fleet launcher. Responds immediately,

@@ -8,6 +8,9 @@
 | `MCP_PORT` | `11110` | MCP host port for dual-transport (set by Tauri `backend.rs` at spawn) |
 | `MCP_HOST` | `127.0.0.1` | MCP host bind address |
 | `SERVER_API_URL` | `http://127.0.0.1:11110` | HTTP daemon URL the stdio proxy probes on startup — see [ARCHITECTURE.md](ARCHITECTURE.md)'s dual-transport section |
+| `OVERTE_MCP_BACKEND` | `http://127.0.0.1:11110` | Backend the MCP tools call for bridge, prop and LLM routes |
+| `OVERTE_MCP_PLAN_PROVIDER` | first running | Local LLM provider for `overte_sampling_assist`: `ollama`, `lmstudio` or `vllm` |
+| `OVERTE_MCP_PLAN_MODEL` | provider's first non-embedding model | Model id for `overte_sampling_assist` |
 
 Copy `.env.example` to `.env` and edit as needed.
 

@@ -159,7 +159,7 @@ would change behaviour, so it is left open below.
 | `overte_entity_animate` | Live-only; not covered by the e2e yet. |
 | `overte_nearby_entities` / `fixture_spawn` | Nearby **verified live headless** (2026-12-04). Fixture verified to refuse without position in agent mode; fixture spawn with position not yet run live. |
 | `overte_props_list` / `overte_prop_spawn` | Unit and fake-bridge tested (2026-12-20). **Not verified live.** |
-| `overte_sampling_assist` | Sampling-assisted plans when the host supports it. |
+| `overte_sampling_assist` | Plans from a local LLM through the backend `/api/llm` proxy; an error when none is running. |
 | `overte_shutdown` | Orderly self-termination + `POST /api/shutdown` (assfix 2026-10-31). |
 
 ## Native app

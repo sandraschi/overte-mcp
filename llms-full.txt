@@ -62,7 +62,7 @@ Companion to [llms.txt](llms.txt). Curated tool, env, run, architecture, and tro
 
 ### overte_bridge_status / overte_bridge_install / overte_sampling_assist / overte_shutdown
 
-- **Purpose:** Bridge presence + install (idempotent persistent-script registration); sampling-assisted multi-step plans; orderly self-termination (`confirm=True`).
+- **Purpose:** Bridge presence + install (idempotent persistent-script registration); multi-step plans from a local LLM through the backend `/api/llm` proxy (no MCP sampling; errors when no LLM is running); orderly self-termination (`confirm=True`).
 
 ## Local LLM proxy (backend-for-frontend)
 

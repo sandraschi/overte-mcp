@@ -1,4 +1,4 @@
-"""FastMCP 3.4+ server with dual transport (stdio proxy + direct), annotations, prompts, resources, sampling, and lifespan."""
+"""FastMCP 4.2+ server with dual transport (stdio proxy + direct), annotations, prompts, resources, and lifespan."""
 
 import asyncio
 import datetime
@@ -1054,48 +1054,138 @@ async def overte_script_status(
     )
 
 
-# -- Sampling-enabled help --
+# -- LLM-assisted planning --
+# FastMCP 4 has no ctx.sample: server-initiated sampling is deprecated in MCP (SEP-2577) and
+# FastMCP's guidance is to call an LLM from the tool. This one goes through the backend's
+# local LLM proxy (/api/llm/*), the same path the dashboard chat uses. The tool keeps its
+# old name so existing callers and client configs do not break.
+_PLAN_SYSTEM = (
+    "You plan work in an Overte virtual world for an agent that has the MCP tools listed "
+    "below. Answer with a short numbered list of concrete tool calls in the order to make "
+    "them, with the arguments that matter, and one line on what to check after each step. "
+    "Use only tools from the list. If the goal cannot be reached with them, say so and name "
+    "what is missing. Overte is Y-up, forward is -Z, units are metres.\n\nTools:\n"
+)
+
+
+async def _plan_tool_catalogue() -> str:
+    """One line per registered tool (name and the first line of its description)."""
+    lines = []
+    for tool in await mcp.list_tools():
+        if tool.name == "overte_sampling_assist":
+            continue
+        summary = (tool.description or "").strip().splitlines()[0:1]
+        lines.append(f"- {tool.name}: {summary[0] if summary else ''}".rstrip())
+    return "\n".join(sorted(lines))
+
+
+def _plan_failure(message: str, provider: str | None = None, model: str | None = None) -> dict:
+    return {
+        "success": False,
+        "message": message,
+        "data": {"plan": None, "llm_used": False, "provider": provider, "model": model},
+    }
+
+
+def _backend_detail(r: httpx.Response) -> str:
+    try:
+        return str(r.json().get("detail") or r.text)
+    except Exception:
+        return r.text
+
+
 @mcp.tool(annotations=_READ_ONLY)
 async def overte_sampling_assist(
     goal: Annotated[str, Field(description="What you want to accomplish with Overte.")],
+    provider: Annotated[
+        str | None,
+        Field(
+            description="Local LLM provider: ollama, lmstudio or vllm. Default: OVERTE_MCP_PLAN_PROVIDER, else the first one running."
+        ),
+    ] = None,
+    model: Annotated[
+        str | None,
+        Field(
+            description="Model id as that provider lists it. Default: OVERTE_MCP_PLAN_MODEL, else the provider's first non-embedding model."
+        ),
+    ] = None,
     ctx: Any = None,
 ) -> dict:
-    """Get multi-step Overte operation guidance via MCP sampling (FastMCP 3.1+).
+    """Plan a multi-step Overte goal with a local LLM, as an ordered list of tool calls.
 
-    Uses ctx.sample when the host exposes sampling; returns structured error otherwise.
-    Recommends tool calls and sequencing for complex goals.
+    Sends the goal and this server's tool list to a local LLM (Ollama, LM Studio or vLLM)
+    through the overte-mcp backend's /api/llm proxy. It does not use MCP sampling, which
+    FastMCP 4 no longer offers. With no backend, no running provider or no usable model it
+    fails with the reason; it never returns a canned plan. The plan is advice: nothing in
+    the world is changed.
 
     ## Return Format
-    {"success": bool, "message": str, "data": {"plan": str, "sampling_used": bool}}
+    {"success": bool, "message": str, "data": {"plan": str | null, "llm_used": bool, "provider": str | null, "model": str | null}}
 
     ## Examples
     overte_sampling_assist(goal="Set up a domain-server and spawn a welcome entity")
+    overte_sampling_assist(goal="Build a small plaza", provider="lmstudio", model="qwen3.5-27b")
     """
-    plan = (
-        f"Goal: {goal}\n\n"
-        "Recommended steps:\n"
-        "1. overte_domain_status(host='localhost', port=40100) - verify server is reachable\n"
-        "2. overte_entity_spawn(name='Welcome', type='Web', position=[0, 1, -3]) - create welcome sign\n"
-        "3. overte_script_inject(entity_id='...', script_url='...') - attach behavior"
-    )
-
-    if ctx and hasattr(ctx, "sample"):
-        try:
-            sampling_result = await ctx.sample(f"Create a step-by-step plan for: {goal}")
-            if sampling_result:
-                plan = str(sampling_result)
-                return {
-                    "success": True,
-                    "message": "Sampling-assisted plan generated.",
-                    "data": {"plan": plan, "sampling_used": True},
-                }
-        except Exception as e:
-            logger.debug(f"Sampling failed, using static plan: {e}")
-
+    provider = provider or os.environ.get("OVERTE_MCP_PLAN_PROVIDER") or None
+    model = model or os.environ.get("OVERTE_MCP_PLAN_MODEL") or None
+    try:
+        async with httpx.AsyncClient(timeout=130.0) as client:
+            if not provider:
+                r = await client.get(f"{_BACKEND}/api/llm/discover", timeout=15.0)
+                r.raise_for_status()
+                provider = r.json().get("default_provider")
+                if not provider:
+                    return _plan_failure(
+                        "no local LLM is running (looked for Ollama on 11434, LM Studio on "
+                        "1234, vLLM on 8000). Start one and pull a model, then call again."
+                    )
+            if not model:
+                r = await client.get(
+                    f"{_BACKEND}/api/llm/models", params={"provider": provider}, timeout=15.0
+                )
+                if r.status_code != 200:
+                    return _plan_failure(
+                        f"could not list models for {provider!r}: HTTP {r.status_code} {_backend_detail(r)}",
+                        provider,
+                    )
+                listing = r.json()
+                if not listing.get("live"):
+                    return _plan_failure(
+                        f"LLM provider {provider!r} is not running, so no model can be chosen.",
+                        provider,
+                    )
+                usable = [m for m in listing.get("models") or [] if "embed" not in m.lower()]
+                # bge-* are embedding models too but do not say so in the name.
+                usable = [m for m in usable if not m.lower().startswith("bge-")]
+                if not usable:
+                    return _plan_failure(
+                        f"{provider!r} has no chat model loaded (only embedding models or none). "
+                        "Pull or load one, or pass model=.",
+                        provider,
+                    )
+                model = usable[0]
+            messages = [
+                {"role": "system", "content": _PLAN_SYSTEM + await _plan_tool_catalogue()},
+                {"role": "user", "content": f"Goal: {goal}"},
+            ]
+            r = await client.post(
+                f"{_BACKEND}/api/llm/chat",
+                json={"provider": provider, "model": model, "messages": messages},
+            )
+            if r.status_code != 200:
+                return _plan_failure(
+                    f"LLM chat failed: HTTP {r.status_code} {_backend_detail(r)}", provider, model
+                )
+            plan = str(r.json().get("reply") or "").strip()
+    except Exception as e:
+        logger.exception("Planning through the backend LLM proxy failed at %s.", _BACKEND)
+        return _plan_failure(f"overte-mcp backend unreachable at {_BACKEND}: {e}", provider, model)
+    if not plan:
+        return _plan_failure(f"{provider}/{model} returned an empty reply.", provider, model)
     return {
         "success": True,
-        "message": "Static plan (sampling not available on this host).",
-        "data": {"plan": plan, "sampling_used": False},
+        "message": f"Plan from {provider}/{model}.",
+        "data": {"plan": plan, "llm_used": True, "provider": provider, "model": model},
     }
 
 
