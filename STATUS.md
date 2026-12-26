@@ -234,6 +234,23 @@ on it.
 ### Dashboard SOTA pages
 Chat (backend LLM proxy, 4 personalities), Settings (proxy-based LLM detect + GPU), Inbox, Tools, Skills, Logs, domain switcher + hero actions (domain/bridge start), hosting + invite docs, and Logs pages built and verified. TypeScript and Biome check clean. All pages have `data-testid` attributes for CUA/Playwright targeting.
 
+## Hillside house (2026-12-23, unreleased)
+
+- [x] Exported, placed and walkable by test (`tests/unit/test_hillside_house.py`); spawn and remove
+  run through the real backend and bridge script against `tests/bridge_harness/fake_overte.mjs`
+- [ ] **Never seen in a real Overte client.** Check on Goliath: do all 12 models load; floors, stairs
+  and windows collide (`compoundShapeURL`, 152 blocks); lamp, fire and sun brightness; sky
+  orientation; leaf edges; frame rate in VR
+- [ ] Model URLs are `127.0.0.1`, so only a client on the backend's own machine can see it
+
+## Library and locations (2026-12-24, unreleased)
+
+- [x] Step 3 and the first half of step 6 of the projects/locations design: format, storage, shared
+  cases, Locations page, live directory. The directory was read for real on 2026-12-24
+- [ ] **`hifi://` links not tried with a real client**, neither while it is closed nor running
+- [ ] Run `just project-spikes` on Goliath before building project spawn and move
+- [ ] `overte_location_go` (hop from a tool) and "show on map" are not built
+
 ## Remaining
 
 - [ ] End-to-end: spawn Nekomimi-chan GLB with dance script in Overte, verify joints and textures work
@@ -248,7 +265,7 @@ Chat (backend LLM proxy, 4 personalities), Settings (proxy-based LLM detect + GP
 - [x] One bridge slot - done 2026-12-05 (`bridge_hub.py`: agent + interface, routing, handshake token)
 - [x] Tool gaps - done 2026-12-05: zones/skybox, scene import (JSON list, Overte export, URL), content backup/restore/delete, standard-rank permissions, server-script status + server inject, nearby type/name filters. Notes: script *errors* are readable only through an Interface bridge (agent crash, see above); Overte's pick-filter parameter (PR1608) is not used, filters are type/name
 - [x] Content restore - done 2026-12-06: the domain-server can drop the connection while answering `/api/backups/recover/<id>` and still apply the restore (seen live from xrcraft). Ported xrcraft's fix (`domain_admin.restore_and_verify`): a dropped reply is tolerated and success means `installed_content.filename` is the backup with a newer `install_time`; otherwise 502 "did not show as installed"
-- [ ] Successor: `xrcraft` (`D:\Dev\repos\xrcraft`, Rust) took over the Overte driver on 2026-12-06 (live 24/24). xrcraft covers URL scene import since 2026-12-06 (full parity); archive this repo once Sandra has used xrcraft for a week
+- [ ] Successor: `xrcraft` (`D:\Dev\repos\xrcraft`, Rust) took over the Overte driver on 2026-12-06 (live 24/24). xrcraft covers URL scene import since 2026-12-06 (full parity with v0.3.0). **Not archiving this repo** (Sandra, 2026-12-22): people may install one and not the other, so both are kept and share a project/location file format, see `docs/superpowers/specs/2026-12-22-projects-locations-design.md`
 - [ ] Verify `overte_script_status` live through an Interface bridge (needs Interface open and the bridge loaded; localhost rank cannot connect at the moment)
 - [ ] glTF scene import: a glTF file is one Model entity today (`overte_entity_spawn`); splitting a multi-node glTF into entities is not built
 - [ ] Split `http_server.py` into routers - started 2026-12-05 (`world_routes.py`); the older routes are still in `http_server.py` (about 1,860 lines)

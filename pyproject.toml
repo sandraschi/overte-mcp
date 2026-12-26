@@ -36,7 +36,7 @@ build-backend = "hatchling.build"
 # without the repo (read-only at runtime; a checkout keeps using data/, see
 # overte_mcp/paths.py). `sources` rewrites the paths into overte_mcp/_data. Not
 # force-include: that bypasses `exclude`, and gitignored e2e leftovers must not ship.
-only-include = ["src/overte_mcp", "data/props", "data/scripts", "scripts/overte-mcp-bridge.js"]
+only-include = ["src/overte_mcp", "data/props", "data/scripts", "data/locations", "scripts/overte-mcp-bridge.js"]
 exclude = ["**/_e2e-*", "**/__pycache__"]
 
 [tool.hatch.build.targets.wheel.sources]

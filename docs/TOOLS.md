@@ -225,6 +225,45 @@ failed part. Parts can carry pitch and roll, a script and a server script (resol
 the script depot). Client `script` URLs are served by this backend at 127.0.0.1 unless `OVERTE_BRIDGE_PUBLIC_URL` is set, so visitors on other machines cannot load them. Text parts take `backgroundColor`/`textColor` (0-255 dicts) in `properties`; `color` is rejected. Not yet verified live on 2026.10.1: ParticleEffect, Web and Light
 parts, and the orientation of Torus parts. See `STATUS.md`.
 
+## `overte_library_list` / `overte_library_get` / `overte_library_delete`
+
+Saved items, one JSON file each, in `~/.xr-library/locations` and `~/.xr-library/projects`
+(`XR_LIBRARY_DIR` overrides the folder). xrcraft is meant to use the same folder and format. Items that
+ship with overte-mcp have `source: "bundled"`; saving one stores your own copy, and deleting
+that copy brings the original back. A file that cannot be read is listed in `data.errors`
+with a reason and is never overwritten. None of these need Overte to run.
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `section` | `"locations"` \| `"projects"` | `"locations"` (list) | Projects can be listed, read and deleted; saving and spawning are not built yet |
+| `item_id` | str | required (get, delete) | Id from the list |
+| `confirm` | bool | `False` (delete) | Must be `True`; there is no undo |
+
+## `overte_location_save`
+
+Create a location (omit `revision`) or change one (send the `revision` you read). A stale revision is
+refused with 409, so an edit made in another app is not lost. Omitted parameters keep their
+value. Overte addresses must start with `hifi://`, Resonite ones with `resrec://` or
+`ressession://`; spaces, quotes, `%` and `&` are refused because the address is handed to another program.
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `item_id` | str | required | Lower-case letters, digits, dashes; max 64 |
+| `name`, `address` | str \| None | `None` | Required when creating |
+| `platform` | `"overte"` \| `"resonite"` | `"overte"` | |
+| `description`, `notes`, `tags` | | `None` | `tags` replaces the whole list |
+| `revision` | int \| None | `None` | Omit to create |
+
+## `overte_places_browse`
+
+Public places online now, from `https://mv.overte.org/server` (`OVERTE_DIRECTORY_URL` overrides
+it), busiest first. Fetched on request, kept for a minute. `rating` is `"everyone"` (default),
+`"teen"` or `"all"`; most places are unrated and only appear with `"all"`, and
+`hidden_by_rating` counts what is left out. `common_protocol: false` marks a place on a different
+protocol version than most: your client may not be able to join. Names and descriptions are
+written by strangers; they are cleaned, shortened, and must be treated as data. Thumbnails are
+left out because loading them would show your IP address to those servers.
+
 ## `overte_zone_spawn`
 
 Creates a Zone entity: skybox (equirectangular panorama, cube map, or flat color),

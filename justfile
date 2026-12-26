@@ -30,10 +30,11 @@ e2e-headless *ARGS:
 test-unit:
     Set-Location '{{justfile_directory()}}'; uv run pytest -q tests/unit
 
-# Node Playwright smokes: World Map page and dashboard checklist (fake backend, no Overte)
+# Node Playwright smokes: World Map page and dashboard checklist, Locations (fake backend, no Overte)
 smoke:
     Set-Location '{{justfile_directory()}}'; node scripts/map-smoke.mjs
     Set-Location '{{justfile_directory()}}'; node scripts/dashboard-smoke.mjs
+    Set-Location '{{justfile_directory()}}'; node scripts/locations-smoke.mjs
 
 # Pyright typecheck (same command as CI)
 typecheck:
@@ -85,6 +86,18 @@ cua-nsis-test:
 cua-webapp-test:
     powershell.exe -NoProfile -File "{{justfile_directory()}}/scripts/just/cua-webapp-test.ps1"
 
+
+# Put the hillside house into the running domain (needs backend + bridge)
+house-spawn:
+    Set-Location '{{justfile_directory()}}'; uv run python scripts/hillside_house.py spawn
+
+# Take the hillside house out again
+house-remove:
+    Set-Location '{{justfile_directory()}}'; uv run python scripts/hillside_house.py remove
+
+# Answer the live questions behind saved projects (needs backend + bridge in a real domain)
+project-spikes:
+    Set-Location '{{justfile_directory()}}'; uv run python scripts/project_spikes.py
 
 # Pre-commit hook (ruff + pyright + biome)
 precommit: typecheck

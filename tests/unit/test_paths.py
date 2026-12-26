@@ -84,6 +84,7 @@ def test_wheel_ships_catalogue_scripts_and_bridge(tmp_path):
     names = set(zipfile.ZipFile(wheel).namelist())
     for want in (
         "overte_mcp/_data/props/catalogue.json",
+        "overte_mcp/_data/locations/local-sandbox.json",
         "overte_mcp/_data/scripts/spin.js",
         "overte_mcp/_data/scripts/manifest.json",
         "overte_mcp/_data/scripts/server-heartbeat.js",

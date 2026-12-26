@@ -3,7 +3,7 @@
 # gitignored e2e leftovers (data/scripts/_e2e-*) never reach the frozen exe.
 import glob as _glob, os as _os
 _ship=[('scripts/overte-mcp-bridge.js','overte_mcp/_data/bridge')]
-for _d in('props','scripts'):
+for _d in('props','scripts','locations'):
     for _f in sorted(_glob.glob(_os.path.join('data',_d,'*'))):
         if _os.path.isfile(_f)and not _os.path.basename(_f).startswith('_e2e-'):_ship.append((_f,'overte_mcp/_data/'+_d))
 a=Analysis(['run_server.py'],pathex=['src'],datas=[('src/overte_mcp','overte_mcp')]+_ship,
