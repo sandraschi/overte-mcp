@@ -1,14 +1,13 @@
 {
-    "product_name": "Overte MCP",
-    "install_dir": "%LOCALAPPDATA%\\Overte MCP",
-    "operator_exe": "overte-mcp-native.exe",
-    "backend_process_names": ["overte-mcp-native", "overte-mcp-backend"],
+    "product_name": "overte MCP",
+    "install_dir": "%LOCALAPPDATA%\\overte MCP",
+    "operator_exe": "overte_mcp-native.exe",
+    "backend_process_names": ["overte_mcp-native", "overte-mcp-backend"],
     "backend_port": 11110,
     "health_path": "/health",
     "diagnostics_path": "/api/v1/diagnostics",
-    "feature_smoke_path": "/api/v1/system/info",
-    "window_title_re": "Overte MCP",
-    "nsis_glob": "native/target/release/bundle/nsis/Overte MCP_*_x64-setup.exe",
-    "bridge_ok_text": "REST bridge reachable",
-    "uninstall_registry_filter": "*Overte MCP*"
+    "feature_smoke_path": "/api/tools",
+    "window_title_re": "overte MCP",
+    "nsis_glob": "native/target/release/bundle/nsis/overte MCP_*_x64-setup.exe",
+    "uninstall_registry_filter": "*overte MCP*"
 }
