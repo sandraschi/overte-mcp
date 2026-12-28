@@ -18,6 +18,23 @@ export interface LocationsResponse {
   folder: string;
 }
 
+export interface SavedProject {
+  id: string;
+  name: string;
+  revision: number;
+  source: "user" | "bundled";
+  object_count: number;
+  bounds: [number, number, number];
+  description?: string;
+  notes?: string;
+}
+
+export interface ProjectsResponse {
+  items: SavedProject[];
+  errors: { file: string; code: string; error: string }[];
+  folder: string;
+}
+
 export interface Place {
   name: string;
   description: string;
@@ -71,9 +88,9 @@ export const saveLocation = (id: string, fields: LocationFields, revision: numbe
     "PUT",
   );
 
-export const deleteLocation = (id: string) =>
+export const deleteItem = (section: "locations" | "projects", id: string) =>
   mapApi<{ message: string }>(
-    `/api/overte/library/locations/${id}?confirm=true`,
+    `/api/overte/library/${section}/${id}?confirm=true`,
     undefined,
     "DELETE",
   );

@@ -41,6 +41,7 @@ from .models import (
     NearbyEntitiesInput,
     ScriptInjectInput,
 )
+from .project_save import router as project_save_router
 from .props_routes import router as props_router
 from .tools.domain import get_domain_status_impl
 from .world_routes import router as world_router
@@ -173,6 +174,7 @@ app.add_middleware(
 app.include_router(world_router)
 app.include_router(props_router)
 app.include_router(library_router)
+app.include_router(project_save_router)
 
 
 @app.get("/health")
@@ -325,6 +327,25 @@ async def list_tools():
                     "section": {"type": "string", "enum": ["locations", "projects"]},
                     "item_id": {"type": "string", "required": True},
                     "confirm": {"type": "boolean", "default": False},
+                },
+            },
+            {
+                "name": "overte_project_save",
+                "description": "Save an area of the live world as a project file.",
+                "inputSchema": {
+                    "item_id": {"type": "string"},
+                    "name": {"type": "string"},
+                    "area_min": {"type": "array", "items": {"type": "number"}},
+                    "area_max": {"type": "array", "items": {"type": "number"}},
+                    "y_min": {"type": "number", "default": -10},
+                    "y_max": {"type": "number", "default": 50},
+                    "exclude": {"type": "array", "items": {"type": "string"}},
+                    "include_zones": {"type": "boolean", "default": False},
+                    "dry_run": {"type": "boolean", "default": False},
+                    "description": {"type": "string"},
+                    "notes": {"type": "string"},
+                    "tags": {"type": "array", "items": {"type": "string"}},
+                    "revision": {"type": "integer"},
                 },
             },
             {
@@ -502,6 +523,7 @@ async def diagnostics():
             {"name": "overte_library_list"},
             {"name": "overte_library_get"},
             {"name": "overte_library_delete"},
+            {"name": "overte_project_save"},
             {"name": "overte_location_save"},
             {"name": "overte_places_browse"},
             {"name": "overte_zone_spawn"},
@@ -543,6 +565,7 @@ async def capabilities():
             "overte_library_list",
             "overte_library_get",
             "overte_library_delete",
+            "overte_project_save",
             "overte_location_save",
             "overte_places_browse",
             "overte_zone_spawn",

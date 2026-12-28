@@ -15,6 +15,7 @@ import os
 import socket
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -125,10 +126,42 @@ def drive() -> None:
         f"{API}/api/overte/fixture", json={"fixture": "table", "position": [0, 0, -2]}, timeout=10
     )
     ck("fixture with position", r.status_code == 200 and len(r.json()["entity_ids"]) > 1, body(r))
+    save_project()
     r = httpx.post(f"{API}/api/overte/delete", json={"entity_id": eid}, timeout=10)
     ck("delete", r.status_code == 200, body(r))
     r = httpx.get(f"{API}/api/overte/entity/{eid}", timeout=10)
     ck("deleted entity reads as not found", r.status_code == 400 and "not found" in r.text, body(r))
+
+
+def save_project() -> None:
+    """A table with a cup on it (parented), 30 filler boxes, and a pebble far from the centre."""
+    table = {"type": "Box", "id": "t", "name": "Table", "position": {"x": 60, "y": 0.5, "z": 0}}
+    cup = {"type": "Shape", "shape": "Cylinder", "id": "c", "name": "Cup", "parentID": "t"}
+    size = {"x": 1, "y": 1, "z": 1}
+    scene = [
+        {**table, "dimensions": size, "script": f"{API}/api/overte/scripts/spin.js/raw"},
+        {**cup, "dimensions": size, "localPosition": {"x": 0, "y": 1, "z": 0}},
+        *({**table, "id": f"f{i}", "name": "Filler", "dimensions": size} for i in range(30)),
+    ]
+    r = httpx.post(f"{API}/api/overte/scene/import", json={"entities": scene}, timeout=60)
+    ck("scene for the project", r.status_code == 200, body(r))
+    area = {"min": [50, -20], "max": [70, 20], "y_min": -5, "y_max": 5}
+    url = f"{API}/api/overte/library/projects/save"
+    r = httpx.post(url, json={"area": area, "id": "den", "name": "Den"}, timeout=60)
+    ck("save an area as a project", r.status_code == 200, body(r))
+    if r.status_code != 200:
+        return
+    ck("small far object is not missed", r.json()["item"]["object_count"] == 33, body(r))
+    item = httpx.get(f"{API}/api/overte/library/projects/den").json()["item"]
+    by = {o["id"]: o for o in item["objects"]}
+    ck(
+        "cup keeps its parent and place",
+        by["cup"]["parent"] == "table"
+        and by["cup"]["position"] == [0, 1, 0]
+        and by["cup"]["kind"] == "cylinder",
+        by["cup"],
+    )
+    ck("own script is portable", by["table"].get("script") == "depot:scripts/spin.js", by["table"])
 
 
 def _unused_port() -> int:
@@ -144,6 +177,7 @@ def main() -> int:
         os.environ,
         PYTHONPATH=str(REPO / "src"),
         MCP_PORT=str(PORT),
+        XR_LIBRARY_DIR=tempfile.mkdtemp(prefix="xr-library-"),
         OVERTE_DOMAIN_HOST="127.0.0.1",
         OVERTE_DOMAIN_ADMIN_PORT=str(_unused_port()),
     )

@@ -28,5 +28,20 @@ async def save_location_impl(
     return await _call("PUT", f"/library/locations/{quote(item_id, safe='')}", body)
 
 
+async def save_project_impl(body: dict[str, Any]) -> dict[str, Any]:
+    """With an area: read it from the world. Without: change only the details of the file."""
+    if body.get("area"):
+        return await _call("POST", "/library/projects/save", body, timeout=180.0)
+    if not body.get("id") or body.get("revision") is None:
+        return {
+            "status": "error",
+            "code": "area_missing",
+            "message": "Give an area to save, or item_id and revision to change the details.",
+        }
+    keep = ("name", "description", "notes", "tags", "revision")
+    fields = {k: body[k] for k in keep if k in body}
+    return await _call("PUT", f"/library/projects/{quote(body['id'], safe='')}", fields)
+
+
 async def browse_places_impl(rating: str) -> dict[str, Any]:
     return await _call("GET", f"/places?rating={quote(rating, safe='')}")

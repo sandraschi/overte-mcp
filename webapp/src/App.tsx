@@ -19,6 +19,7 @@ const LocationsPage = page(() => import("./pages/locations"), "LocationsPage");
 const LogsPage = page(() => import("./pages/logs"), "LogsPage");
 const MapPage = page(() => import("./pages/map"), "MapPage");
 const ModelsPage = page(() => import("./pages/models"), "ModelsPage");
+const ProjectsPage = page(() => import("./pages/projects"), "ProjectsPage");
 const ScriptingPage = page(() => import("./pages/scripting"), "ScriptingPage");
 const SettingsPage = page(() => import("./pages/settings"), "SettingsPage");
 const SkillsPage = page(() => import("./pages/skills"), "SkillsPage");
@@ -59,6 +60,7 @@ function App() {
               <Route path="/inbox" element={<InboxPage />} />
               <Route path="/locations" element={<LocationsPage />} />
               <Route path="/logs" element={<LogsPage />} />
+              <Route path="/projects" element={<ProjectsPage />} />
               <Route path="/scripting" element={<ScriptingPage />} />
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="/skills" element={<SkillsPage />} />

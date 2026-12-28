@@ -40,7 +40,7 @@ _OVERTE_KIND = re.compile(r"overte:[A-Z][A-Za-z]{0,63}")
 _DEPOT = re.compile(r"depot:(models|textures|scripts)/[^/\\\x00-\x1f]{1,200}")
 _URL = re.compile(r"(https?|file|atp):[^\s\x00-\x1f]{1,4000}")
 # Overte properties the typed fields own, plus those only Overte may set.
-_OVERTE_RESERVED = {
+OVERTE_RESERVED = {
     "type", "name", "position", "rotation", "localPosition", "localRotation", "dimensions",
     "localDimensions", "parentID", "color", "text", "modelURL", "imageURL", "sourceUrl", "script",
     "serverScripts", "id", "created", "age", "ageAsText", "lastEdited", "lastEditedBy",
@@ -158,8 +158,12 @@ def _check_location(doc: dict) -> None:
             raise _bad("map_view", "radius", "a number above 0")
 
 
+def is_url(value: Any) -> bool:
+    return isinstance(value, str) and bool(_URL.fullmatch(value) or _DEPOT.fullmatch(value))
+
+
 def _check_url(value: Any, where: str) -> None:
-    if not isinstance(value, str) or not (_URL.fullmatch(value) or _DEPOT.fullmatch(value)):
+    if not is_url(value):
         raise LibraryError(
             "bad_url", f"{where}: use an http(s), atp or file URL, or depot:models/<file>."
         )
@@ -191,7 +195,7 @@ def _check_object(o: dict, where: str) -> None:
     if extra is not None:
         if not isinstance(extra, dict):
             raise _bad(where, "overte", "an object")
-        clash = sorted(_OVERTE_RESERVED & extra.keys())
+        clash = sorted(OVERTE_RESERVED & extra.keys())
         if clash:
             raise LibraryError(
                 "overte_conflict", f"{where}: the overte block may not set {', '.join(clash)}."

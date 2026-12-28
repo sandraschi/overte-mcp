@@ -14,7 +14,7 @@
 // point at itself, so the same file works on any host/port.
 
 (function () {
-    var BRIDGE_VERSION = "2.3.0";
+    var BRIDGE_VERSION = "2.4.0";
     var WS_URL = "ws://localhost:11110/api/overte/ws";
 
     var MODE = (typeof Agent !== "undefined" && typeof MyAvatar === "undefined") ? "agent" : "interface";
@@ -63,6 +63,50 @@
             fn();
             queryView(VIEW_CENTER, VIEW_RADIUS);
         }, QUERY_SETTLE_MS);
+    }
+
+    // The server leaves out what looks too small from the viewer; each step down halves that
+    // limit, so -8 makes it 256 times smaller.
+    var FULL_DETAIL = -8;
+    var fullReads = 0;
+
+    function setDetail(level) {
+        if (typeof EntityViewer.setBoundaryLevelAdjust === "function") {
+            EntityViewer.setBoundaryLevelAdjust(level);
+        }
+    }
+
+    // Run fn(settled) once small things are in too: wait until the number of entities stops
+    // growing for a second, or give up after 10 s with settled = false.
+    function afterFullQuery(center, radius, fn) {
+        if (!HAS_VIEWER) {
+            fn(true);
+            return;
+        }
+        var last = -1;
+        var same = 0;
+        var waited = 0;
+        fullReads += 1;
+        setDetail(FULL_DETAIL);
+        queryView(center, radius);
+        var timer = Script.setInterval(function () {
+            waited += 500;
+            var count = Entities.findEntities(center, radius).length;
+            same = count === last ? same + 1 : 0;
+            last = count;
+            var settled = same >= 2;
+            if (!settled && waited < 10000) {
+                queryView(center, radius);
+                return;
+            }
+            Script.clearInterval(timer);
+            fn(settled);
+            fullReads -= 1;
+            if (fullReads === 0) {
+                setDetail(0);
+                queryView(VIEW_CENTER, VIEW_RADIUS);
+            }
+        }, 500);
     }
 
     function sendJSON(obj, sock) {
@@ -244,7 +288,8 @@
             }
             var radius = msg.radius || 20;
             var wantName = msg.name_contains ? String(msg.name_contains).toLowerCase() : null;
-            afterQuery(center, Math.max(radius, 10), function () {
+            var search = msg.full_detail ? afterFullQuery : afterQuery;
+            search(center, Math.max(radius, 10), function (settled) {
                 try {
                     var ids = msg.entity_type ? Entities.findEntitiesByType(msg.entity_type, center, radius)
                                               : Entities.findEntities(center, radius);
@@ -259,11 +304,34 @@
                                      rotation: p.rotation, dimensions: p.dimensions, modelURL: p.modelURL, lifetime: p.lifetime,
                                      parentID: p.parentID });
                     }
-                    reply(reqId, sock, { status: "success", items: items });
+                    reply(reqId, sock, { status: "success", items: items, settled: settled !== false });
                 } catch (err) {
                     fail(reqId, sock, err);
                 }
             });
+            return;
+        }
+
+        // Every property of entities this script already knows; find_nearby comes first.
+        if (action === "read_entities") {
+            try {
+                var entities = [];
+                var missing = [];
+                var ids = msg.ids || [];
+                for (var j = 0; j < ids.length; j++) {
+                    if (!known(ids[j])) {
+                        missing.push(ids[j]);
+                        continue;
+                    }
+                    var all = Entities.getEntityProperties(ids[j]);
+                    all.id = ids[j];
+                    entities.push(all);
+                }
+                var urls = typeof Entities.canViewAssetURLs !== "function" || !!Entities.canViewAssetURLs();
+                reply(reqId, sock, { status: "success", entities: entities, missing: missing, can_view_urls: urls });
+            } catch (err) {
+                fail(reqId, sock, err);
+            }
             return;
         }
 
@@ -372,7 +440,11 @@
                     }
                     queryView(VIEW_CENTER, VIEW_RADIUS);
                     // Re-query periodically so entities created elsewhere stay visible.
-                    Script.setInterval(function () { queryView(VIEW_CENTER, VIEW_RADIUS); }, 5000);
+                    Script.setInterval(function () {
+                        if (fullReads === 0) {
+                            queryView(VIEW_CENTER, VIEW_RADIUS);
+                        }
+                    }, 5000);
                     connect();
                 }
             }, 500);

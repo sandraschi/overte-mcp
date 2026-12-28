@@ -8,6 +8,7 @@ import {
   typeColor,
   worldToScreen,
 } from "../../lib/map-geometry";
+import type { AreaRect } from "./SaveProjectPanel";
 
 interface Props {
   entities: MapEntity[];
@@ -19,6 +20,10 @@ interface Props {
   onGroundClick: (p: { x: number; z: number }) => void;
   dropPoint: { x: number; z: number } | null;
   armed: boolean;
+  /** Dragging draws a rectangle instead of moving the map. */
+  selecting: boolean;
+  area: AreaRect | null;
+  onArea: (a: AreaRect) => void;
   stale: boolean;
 }
 
@@ -44,6 +49,9 @@ export function MapCanvas({
   onGroundClick,
   dropPoint,
   armed,
+  selecting,
+  area,
+  onArea,
   stale,
 }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -53,6 +61,7 @@ export function MapCanvas({
     null,
   );
   const suppressClick = useRef(false);
+  const [drawn, setDrawn] = useState<AreaRect | null>(null);
   const viewRef = useRef(v);
   viewRef.current = v;
 
@@ -111,6 +120,7 @@ export function MapCanvas({
       return fb.w * fb.d - fa.w * fa.d;
     });
   const origin = worldToScreen({ x: 0, z: 0 }, view);
+  const rect = drawn ?? area;
   const showLabels = v.scale > 20;
 
   const renderEntity = (e: MapEntity) => {
@@ -204,6 +214,8 @@ export function MapCanvas({
         height={size.height}
         style={{ display: "block", cursor: armed ? "copy" : "crosshair", touchAction: "none" }}
         onPointerDown={(e) => {
+          // Keeps the drag alive when the pointer leaves the map.
+          if (selecting) e.currentTarget.setPointerCapture(e.pointerId);
           drag.current = { x: e.clientX, y: e.clientY, cx: v.cx, cz: v.cz, moved: false };
           suppressClick.current = false;
         }}
@@ -215,10 +227,22 @@ export function MapCanvas({
           if (!d.moved && Math.hypot(dx, dy) < 4) return;
           d.moved = true;
           suppressClick.current = true;
+          if (selecting) {
+            const r = e.currentTarget.getBoundingClientRect();
+            const a = screenToWorld({ sx: d.x - r.left, sy: d.y - r.top }, view);
+            const b = screenToWorld({ sx: e.clientX - r.left, sy: e.clientY - r.top }, view);
+            setDrawn({
+              min: [Math.min(a.x, b.x), Math.min(a.z, b.z)],
+              max: [Math.max(a.x, b.x), Math.max(a.z, b.z)],
+            });
+            return;
+          }
           onViewChange({ scale: v.scale, cx: d.cx - dx / v.scale, cz: d.cz - dy / v.scale });
         }}
         onPointerUp={() => {
           drag.current = null;
+          if (drawn) onArea(drawn);
+          setDrawn(null);
         }}
         onPointerLeave={() => {
           drag.current = null;
@@ -290,6 +314,24 @@ export function MapCanvas({
           {zones.map(renderEntity)}
           {others.map(renderEntity)}
         </g>
+        {rect &&
+          (() => {
+            const p = worldToScreen({ x: rect.min[0], z: rect.min[1] }, view);
+            const q = worldToScreen({ x: rect.max[0], z: rect.max[1] }, view);
+            return (
+              <rect
+                data-testid="map-area"
+                x={p.sx}
+                y={p.sy}
+                width={q.sx - p.sx}
+                height={q.sy - p.sy}
+                fill="#f59e0b22"
+                stroke="#f59e0b"
+                strokeDasharray="6 4"
+                pointerEvents="none"
+              />
+            );
+          })()}
         {dropPoint &&
           (() => {
             const p = worldToScreen(dropPoint, view);

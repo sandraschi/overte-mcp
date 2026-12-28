@@ -20,9 +20,14 @@ All notable changes to this project will be documented in this file. The format 
   Discover tab with the public places online now from Overte's own directory. Hopping in
   through a `hifi://` link has **not been tried with a real client** yet.
 - Shared library `~/.xr-library` (`library.py`, format version 1), with cases for xrcraft in
-  `tests/fixtures/xr-library`. Project files are validated and listed; saving and spawning them follows.
+  `tests/fixtures/xr-library`. Project files are validated and listed; spawning them follows.
 - MCP tools `overte_library_list`, `overte_library_get`, `overte_library_delete`,
-  `overte_location_save`, `overte_places_browse` (28 tools now).
+  `overte_location_save`, `overte_places_browse`.
+- Save an area as a project: "Select area" on the World Map, a Projects page, and the MCP tool
+  `overte_project_save` (29 tools now). Tested against the bridge test double only, **not yet on a
+  real domain**. Spawning a saved project is not built.
+- Bridge 2.4.0: `read_entities` returns full properties in pages, and `find_nearby` takes
+  `full_detail`, which also finds small things far away. Restart the assignment-client to load it.
 - `just project-spikes`: answers, in a real domain, how parented copies move and delete.
 - Hillside house (`models/hillside-house/`): a furnished mid-century house over a stream, 24
   entities, about 340,000 triangles, 30 MB, with collision, fire, lamps, sky and sun.
