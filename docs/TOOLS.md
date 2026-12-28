@@ -235,9 +235,43 @@ with a reason and is never overwritten. None of these need Overte to run.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `section` | `"locations"` \| `"projects"` | `"locations"` (list) | Projects can be listed, read and deleted; saving and spawning are not built yet |
+| `section` | `"locations"` \| `"projects"` | `"locations"` (list) | Projects can be listed, read and deleted; save with `overte_project_save`; spawning is not built yet |
 | `item_id` | str | required (get, delete) | Id from the list |
 | `confirm` | bool | `False` (delete) | Must be `True`; there is no undo |
+
+## `overte_project_save`
+
+Save an area of the live world as a project file. An object is saved when its centre is in the
+area and between `y_min` and `y_max`; everything attached to it comes along. The world is not
+changed. On the World Map page the same is done with "Select area". Needs a bridge running 2.4.0
+or later; an older one is refused with a request to restart it. **Not yet tried on a real
+domain**, and saved projects cannot be spawned yet.
+
+Run it with `dry_run=True` first: `members` lists what would be saved, and the ground is usually
+among them, so pass its id in `exclude`. The answer also has `left_out` (with a reason each),
+`notes` (addresses that only work on this computer, inline scripts and links that are not saved)
+and `scripts` (every script address the project carries).
+
+Positions are stored relative to the middle of the area's contents at their lowest point. Files
+in this server's model, texture and script depots are stored as `depot:...`, so they work from
+another port or computer that has the same files. Left out: zones (unless `include_zones`), avatar and
+client-only entities, private user data, and models, images or web panels whose address is
+hidden, which happens when the bridge may not view asset URLs in the domain. Over 200 objects
+nothing is saved.
+
+Without an area only the name, description, notes and tags change.
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `item_id` | str \| None | `None` | Required except for a dry run |
+| `name` | str \| None | `None` | Required when creating |
+| `area_min`, `area_max` | [x, z] \| None | `None` | Corners; at most 250 m from the centre |
+| `y_min`, `y_max` | float | `-10`, `50` | Height range |
+| `exclude` | list[str] \| None | `None` | Entity ids to leave out |
+| `include_zones` | bool | `False` | Also save zones |
+| `dry_run` | bool | `False` | Only report |
+| `description`, `notes`, `tags` | | `None` | `tags` replaces the whole list |
+| `revision` | int \| None | `None` | Omit to create; needed to replace or change |
 
 ## `overte_location_save`
 

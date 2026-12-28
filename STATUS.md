@@ -249,6 +249,12 @@ Chat (backend LLM proxy, 4 personalities), Settings (proxy-based LLM detect + GP
   cases, Locations page, live directory. The directory was read for real on 2026-12-24
 - [ ] **`hifi://` links not tried with a real client**, neither while it is closed nor running
 - [ ] Run `just project-spikes` on Goliath before building project spawn and move
+- [x] Saving an area as a project (2026-12-28): bridge 2.4.0, `overte_project_save`, map selection,
+  Projects page. Test double only
+- [ ] **Saving not tried on a real domain.** Restart the assignment-client first, so that it loads
+  bridge 2.4.0. Check: a small object at the edge of a 40 m area is found, a depot model is
+  stored as `depot:models/...`, and a child keeps its place
+- [ ] Spawn, preview, move and remove of projects are not built
 - [ ] `overte_location_go` (hop from a tool) and "show on map" are not built
 
 ## Remaining

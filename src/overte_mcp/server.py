@@ -37,6 +37,7 @@ from .tools.library import (
     get_library_impl,
     list_library_impl,
     save_location_impl,
+    save_project_impl,
 )
 from .tools.props import list_props_impl, spawn_prop_impl
 from .tools.scripting import inject_script_impl
@@ -888,6 +889,72 @@ async def overte_location_save(
     fields = {k: v for k, v in given.items() if v is not None}
     result = await save_location_impl(item_id, fields, revision)
     return _wrap(result, "Saved.", "Failed to save it.", item="item")
+
+
+@mcp.tool(annotations=_MUTATING)
+async def overte_project_save(
+    item_id: Annotated[
+        str | None,
+        Field(description="File id: lower-case letters, digits and dashes. Not for a dry run."),
+    ] = None,
+    name: Annotated[str | None, Field(description="Display name. Required when creating.")] = None,
+    area_min: Annotated[
+        list[float] | None, Field(description="Smallest [x, z] of the area, in metres.")
+    ] = None,
+    area_max: Annotated[list[float] | None, Field(description="Largest [x, z].")] = None,
+    y_min: Annotated[float, Field(description="Lowest height of an object's centre.")] = -10.0,
+    y_max: Annotated[float, Field(description="Greatest height.")] = 50.0,
+    exclude: Annotated[
+        list[str] | None, Field(description="Entity ids to leave out, e.g. the ground.")
+    ] = None,
+    include_zones: Annotated[
+        bool, Field(description="Also save zones (sky, sun, haze) centred in the area.")
+    ] = False,
+    dry_run: Annotated[
+        bool, Field(description="Only report what would be saved; writes nothing.")
+    ] = False,
+    description: Annotated[str | None, Field(description="Short description.")] = None,
+    notes: Annotated[str | None, Field(description="The user's own notes.")] = None,
+    tags: Annotated[list[str] | None, Field(description="Tags; replaces the old list.")] = None,
+    revision: Annotated[
+        int | None,
+        Field(description="Omit to create. To replace or change one, the revision you read."),
+    ] = None,
+) -> dict:
+    """Save an area of the live world as a project file. Objects whose centre is in the area are
+    saved, with everything attached to them. Run it with dry_run first and leave out the ground.
+    Without an area it changes only the name, description, notes and tags. The world itself is
+    never changed. Saved projects cannot be spawned yet. Needs the bridge (2.4.0 or later).
+
+    ## Return Format
+    {"success": bool, "message": str, "data": {"item": {...}, "members": [...],
+    "left_out": [{"name", "reason"}], "notes": [...], "scripts": [...], "bounds": [x, y, z]}}
+
+    ## Examples
+    overte_project_save(area_min=[-4, -4], area_max=[4, 4], dry_run=True)
+    overte_project_save(item_id="den", name="Den", area_min=[-4, -4], area_max=[4, 4])
+    overte_project_save(item_id="den", tags=["indoor"], revision=1)
+    """
+    body: dict[str, Any] = {
+        "id": item_id,
+        "name": name,
+        "description": description,
+        "notes": notes,
+        "tags": tags,
+        "revision": revision,
+    }
+    body = {k: v for k, v in body.items() if v is not None}
+    if area_min is not None or area_max is not None:
+        body |= {
+            "area": {"min": area_min, "max": area_max, "y_min": y_min, "y_max": y_max},
+            "exclude": exclude or [],
+            "include_zones": include_zones,
+            "dry_run": dry_run,
+        }
+    result = await save_project_impl(body)
+    parts = ("item", "members", "left_out", "notes", "scripts", "bounds")
+    present = {k: k for k in parts if k in result}
+    return _wrap(result, "Checked the area.", "Failed to save the project.", **present)
 
 
 @mcp.tool(annotations=_READ_ONLY)

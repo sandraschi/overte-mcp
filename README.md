@@ -50,7 +50,7 @@ works when you want to watch. See [docs/ONBOARDING.md](docs/ONBOARDING.md).
 | **Hands-in** | Entity properties (position, scale, type), JS behavior scripts, GLB/FBX/OBJ model URLs | Via MCP tool calls or the dashboard's Entities/Scripting pages |
 | **Hands-out** | Live domain-server telemetry, spawned in-world entities, animated/scripted entities | Real result or an error saying why (`bridge_not_connected`, `domain_unreachable`, ...); no simulated mode |
 
-**Tools** - **28 MCP tools**. Per-row status says what was verified live and on which Overte version; the project is checked against 2026.10.1, the latest upstream tag on 2026-12-20 (the list is checked against the code by `tests/unit/test_docs_consistency.py`):
+**Tools** - **29 MCP tools**. Per-row status says what was verified live and on which Overte version; the project is checked against 2026.10.1, the latest upstream tag on 2026-12-20 (the list is checked against the code by `tests/unit/test_docs_consistency.py`):
 
 | Tool | Status |
 |------|--------|
@@ -60,7 +60,8 @@ works when you want to watch. See [docs/ONBOARDING.md](docs/ONBOARDING.md).
 | `overte_script_inject` | **Verified live**: in-world JS behavior injection; `server=True` attaches a server script |
 | `overte_entity_update` / `overte_entity_delete` / `overte_entity_animate` | Live-only entity lifecycle (move/resize, delete, spin/bob/bounce). Update and delete **verified live** 2026-12-04; animate is not covered by the live e2e |
 | `overte_nearby_entities` / `overte_fixture_spawn` | Live world search + gripper test fixtures (box/cup/ball/table/chair). Nearby **verified live** 2026-12-04; fixture spawn with a position has not been run live |
-| `overte_library_list` / `overte_library_get` / `overte_library_delete` / `overte_location_save` | **Unreleased.** Saved locations in `~/.xr-library` (format shared with xrcraft). Files only, needs no Overte. Projects can be listed, read and deleted, not yet saved or spawned |
+| `overte_project_save` | **Unreleased.** Saves an area of the live world as a project file (also: "Select area" on the World Map). Unit and bridge-harness tested only; **not live**. Saved projects cannot be spawned yet |
+| `overte_library_list` / `overte_library_get` / `overte_library_delete` / `overte_location_save` | **Unreleased.** Saved locations in `~/.xr-library` (format shared with xrcraft). Files only, needs no Overte. Projects can be listed, read and deleted, not yet spawned |
 | `overte_places_browse` | **Unreleased.** Public places online now, from Overte's live directory. Read against the real directory 2026-12-24; joining a place from it is not verified |
 | `overte_props_list` / `overte_prop_spawn` | **New in 0.4.0.** 27 ready-made props in 8 categories. Unit and bridge-harness tested only; **not live**, not verified on any Overte version (see STATUS.md) |
 | `overte_zone_spawn` / `overte_scene_import` | Skybox/sun/haze zones; whole scenes in one call. **Verified live** 2026-12-05 |

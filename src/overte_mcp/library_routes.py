@@ -8,7 +8,7 @@ from __future__ import annotations
 from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from . import places
 from .library import Library, LibraryError
@@ -29,8 +29,16 @@ class LocationSaveInput(BaseModel):
     revision: int | None = Field(None, description="Revision being changed; omit to create.")
 
 
-def _http(e: LibraryError) -> HTTPException:
+def http_error(e: LibraryError) -> HTTPException:
     return HTTPException(status_code=_STATUS.get(e.code, 422), detail=str(e))
+
+
+def project_summary(item: dict[str, Any]) -> dict[str, Any]:
+    """A project with its object count instead of its objects; other items unchanged."""
+    if "objects" not in item:
+        return item
+    rest = {k: v for k, v in item.items() if k != "objects"}
+    return {**rest, "object_count": len(item["objects"])}
 
 
 def _section(name: str) -> Section:
@@ -46,12 +54,9 @@ def list_library(section: str) -> dict[str, Any]:
     """Saved and bundled items. A project is listed with its object count, not its objects."""
     lib = Library()
     items, errors = lib.list(_section(section))
-    for item in items:
-        if "objects" in item:
-            item["object_count"] = len(item.pop("objects"))
     return {
         "status": "success",
-        "items": items,
+        "items": [project_summary(i) for i in items],
         "errors": errors,
         "folder": str(lib.folder(section)),
     }
@@ -62,7 +67,7 @@ def get_library_item(section: str, item_id: str) -> dict[str, Any]:
     try:
         item, source = Library().get(_section(section), item_id)
     except LibraryError as e:
-        raise _http(e) from e
+        raise http_error(e) from e
     return {"status": "success", "item": item, "source": source}
 
 
@@ -71,8 +76,30 @@ def save_location(item_id: str, req: LocationSaveInput) -> dict[str, Any]:
     try:
         item = Library().save("locations", item_id, req.fields, req.revision)
     except LibraryError as e:
-        raise _http(e) from e
+        raise http_error(e) from e
     return {"status": "success", "item": item, "message": f"Saved '{item['name']}'."}
+
+
+class ProjectDetails(BaseModel):
+    """What can be changed without reading the world again. Unset fields are left alone."""
+
+    model_config = ConfigDict(extra="forbid")
+    revision: int
+    name: str | None = None
+    description: str | None = None
+    notes: str | None = None
+    tags: list[str] | None = None
+
+
+@router.put("/api/overte/library/projects/{item_id}")
+def edit_project(item_id: str, req: ProjectDetails) -> dict[str, Any]:
+    fields = req.model_dump(exclude_unset=True, exclude={"revision"})
+    try:
+        item = Library().save("projects", item_id, fields, req.revision)
+    except LibraryError as e:
+        raise http_error(e) from e
+    summary = project_summary(item)
+    return {"status": "success", "item": summary, "message": f"Saved '{item['name']}'."}
 
 
 @router.delete("/api/overte/library/{section}/{item_id}")
@@ -82,7 +109,7 @@ def delete_library_item(section: str, item_id: str, confirm: bool = False) -> di
     try:
         Library().delete(_section(section), item_id)
     except LibraryError as e:
-        raise _http(e) from e
+        raise http_error(e) from e
     return {"status": "success", "message": f"Deleted '{item_id}' from {section}."}
 
 

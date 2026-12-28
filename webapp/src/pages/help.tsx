@@ -332,6 +332,17 @@ export function HelpPage() {
                 and <code>overte_places_browse</code>.
               </p>
             </div>
+            <div id="projects" className="glass-panel space-y-4">
+              <h4 className="font-bold uppercase tracking-wider text-white">Projects</h4>
+              <p>
+                A project is a set of objects saved from the world. On the World Map choose "Select
+                area", drag a rectangle, untick what should stay out (usually the ground), and save.
+                The world is not changed. The <strong>Projects</strong> page (<code>/projects</code>
+                ) lists, renames and deletes them; placing a copy in the world is not built yet.
+                Agents use <code>overte_project_save</code>. If it asks you to restart the bridge,
+                restart the assignment-client from the domain server's admin page.
+              </p>
+            </div>
             <div id="world-building" className="glass-panel space-y-4">
               <div className="flex items-center gap-2 border-b border-white/[0.05] pb-2">
                 <BookOpen className="w-4 h-4 text-amber-500" />

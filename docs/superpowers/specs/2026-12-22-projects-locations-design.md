@@ -186,11 +186,12 @@ the members in it, and move them one by one.
 
 A spawned copy can be saved back to its own project ("update project from this copy").
 
-**Bridge change (2.3.0).** `get_entity` waits one second per call for the headless viewer to
+**Bridge change (2.4.0; 2.3.0 went to another fix).** `get_entity` waits one second per call for the headless viewer to
 settle, so 50 objects would take about 50 seconds. A new `read_entities` action takes a list of
-ids or a centre and radius, waits once, and returns full properties. It replies in pages of 25 so
-a single message stays small. A running agent only loads a new bridge script when it restarts, so
-the backend checks the version and says "restart the bridge" instead of failing with
+ids and returns full properties, 25 per request so a single message stays small. The wait is in
+`find_nearby`: with `full_detail` it asks the server for small distant things too and waits until
+the number of entities stops growing (built 2026-12-28). A running agent only loads a new bridge script when it restarts, so
+the backend recognises an old one and says "restart the bridge" instead of failing with
 "unknown action". xrcraft's bridge (2.1.0) needs the same action.
 
 ## 5. Spawning
@@ -330,7 +331,7 @@ Each takes minutes on Goliath, and the first can change section 3.
 1. Release 0.4.1 (PR #13, dependency fix) and run the open live checks on the map and props.
 2. Section 12 checks; adjust this document.
 3. Format, storage and shared fixtures.
-4. Bridge 2.3.0, then save, spawn, move and remove, with tools.
+4. Bridge 2.4.0, then save (built), then spawn, move and remove, with tools.
 5. Dashboard: map selection, Projects page. Release 0.5.0.
 6. Locations and hopping in. Release 0.5.1.
 7. xrcraft: library crate and commands, then the window list.

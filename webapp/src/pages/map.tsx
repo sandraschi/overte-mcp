@@ -1,9 +1,10 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { AlertTriangle, Map as MapIcon, Maximize, Pause, Play } from "lucide-react";
+import { AlertTriangle, BoxSelect, Map as MapIcon, Maximize, Pause, Play } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ControllerPanel } from "../components/map/ControllerPanel";
 import { MapCanvas } from "../components/map/MapCanvas";
 import { PropPalette } from "../components/map/PropPalette";
+import { type AreaRect, SaveProjectPanel } from "../components/map/SaveProjectPanel";
 import { duplicateExtra, resolveCommit } from "../lib/map-actions";
 import { mapApi } from "../lib/map-api";
 import {
@@ -90,6 +91,9 @@ export function MapPage() {
   const [drop, setDrop] = useState<{ x: number; z: number } | null>(null);
   const [step, setStep] = useState(0.5);
   const [armedId, setArmedId] = useState<string | null>(null);
+  const [selecting, setSelecting] = useState(false);
+  const [area, setArea] = useState<AreaRect | null>(null);
+  const [drags, setDrags] = useState(0);
   const [yaw, setYaw] = useState(0);
   const [dropY, setDropY] = useState(0);
   const [permanent, setPermanent] = useState(true);
@@ -116,6 +120,11 @@ export function MapPage() {
     placeholderData: keepPreviousData,
   });
   const { refetch } = nearby;
+
+  const stopSelecting = useCallback(() => {
+    setSelecting(false);
+    setArea(null);
+  }, []);
 
   const lastGood = useRef<MapEntity[] | undefined>(undefined);
   if (nearby.data && !nearby.isPlaceholderData) lastGood.current = nearby.data;
@@ -195,6 +204,7 @@ export function MapPage() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setArmedId(null);
+        stopSelecting();
         return;
       }
       if (e.ctrlKey || e.metaKey || e.altKey || !shouldHandleKey(e.target)) return;
@@ -206,7 +216,7 @@ export function MapPage() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [stopSelecting]);
 
   const duplicate = async () => {
     if (!selected) return;
@@ -256,6 +266,7 @@ export function MapPage() {
   };
 
   const onGroundClick = async (p: { x: number; z: number }) => {
+    if (selecting) return;
     setDrop(p);
     setSelectedId(null);
     if (!armedId || spawning.current) return;
@@ -389,6 +400,22 @@ export function MapPage() {
           {paused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
           {paused ? "Resume" : "Pause"}
         </button>
+        <button
+          type="button"
+          aria-pressed={selecting}
+          onClick={() => {
+            if (selecting) {
+              stopSelecting();
+              return;
+            }
+            setSelecting(true);
+            setArmedId(null);
+            setSelectedId(null);
+          }}
+          className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-bold cursor-pointer hover:bg-amber-500/15 ${selecting ? "border-amber-500 text-amber-300" : "border-white/10 bg-white/5 text-slate-200"}`}
+        >
+          <BoxSelect className="w-3.5 h-3.5" /> {selecting ? "Stop selecting" : "Select area"}
+        </button>
         <span className="ml-auto font-mono">
           {shownData ? `${entities.length}/${shownData.length} entities` : "…"}
           {drop ? ` · drop ${drop.x.toFixed(1)}, ${drop.z.toFixed(1)}` : ""}
@@ -407,6 +434,12 @@ export function MapPage() {
             onGroundClick={onGroundClick}
             dropPoint={drop}
             armed={armedId !== null}
+            selecting={selecting}
+            area={area}
+            onArea={(a) => {
+              setArea(a);
+              setDrags((n) => n + 1);
+            }}
             stale={stale}
           />
           {nearby.isError && !shownData && (
@@ -416,6 +449,22 @@ export function MapPage() {
           )}
         </div>
         <div className="lg:col-span-4 space-y-6">
+          {selecting && !area && (
+            <div className="glass-panel text-sm text-slate-300">
+              Drag a rectangle on the map. Objects whose centre is inside it, between Y min and Y
+              max, are selected together with everything attached to them.
+            </div>
+          )}
+          {area && (
+            <SaveProjectPanel
+              key={`${drags}|${yMin}|${yMax}`}
+              drag={drags}
+              area={area}
+              yMin={yMin}
+              yMax={yMax}
+              onClose={stopSelecting}
+            />
+          )}
           <ControllerPanel
             key={selected?.id ?? "none"}
             entity={selected}

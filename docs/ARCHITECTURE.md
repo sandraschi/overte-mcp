@@ -91,6 +91,7 @@ remaining work.
 | `overte_prop_spawn` | MUTATING | bridge | Spawns every part of a catalogue prop; rolls back on a failed part. |
 | `overte_library_list` / `_get` | READ_ONLY | none | Saved locations and projects in `~/.xr-library`, plus bundled ones (`library.py`). |
 | `overte_library_delete` | DESTRUCTIVE | none | Deletes the file (`confirm=True`). |
+| `overte_project_save` | MUTATING | bridge | Reads an area of the world into a project file (`project_save.py`); the world is not changed. |
 | `overte_location_save` | MUTATING | none | Create or change a location; revision checked. |
 | `overte_places_browse` | READ_ONLY | internet | Overte's live places directory (`places.py`). |
 | `overte_zone_spawn` | MUTATING | bridge | Zone with skybox, sun, ambient, haze. |
@@ -103,7 +104,7 @@ remaining work.
 | `overte_sampling_assist` | READ_ONLY | none | Multi-step plan from a local LLM via the backend `/api/llm` proxy. |
 | `overte_shutdown` | MUTATING | none | Orderly self-termination (`confirm=True`). |
 
-That is all 28 tools; parameters are in [TOOLS.md](TOOLS.md).
+That is all 29 tools; parameters are in [TOOLS.md](TOOLS.md).
 
 ## Honest Contract (no simulated mode)
 

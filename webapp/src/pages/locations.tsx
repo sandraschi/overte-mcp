@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { MapPin } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import {
-  deleteLocation,
+  deleteItem,
   type LocationFields,
   type LocationsResponse,
   type Place,
@@ -153,7 +153,7 @@ function LocationCard({ item, onEdit }: { item: SavedLocation; onEdit: () => voi
   const [sure, setSure] = useState(false);
   const queryClient = useQueryClient();
   const remove = useMutation({
-    mutationFn: () => deleteLocation(item.id),
+    mutationFn: () => deleteItem("locations", item.id),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["locations"] }),
   });
   return (

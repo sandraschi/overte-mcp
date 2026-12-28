@@ -30,11 +30,12 @@ e2e-headless *ARGS:
 test-unit:
     Set-Location '{{justfile_directory()}}'; uv run pytest -q tests/unit
 
-# Node Playwright smokes: World Map page and dashboard checklist, Locations (fake backend, no Overte)
+# Node Playwright smokes: World Map page and dashboard checklist, Locations, project saving (fake backend, no Overte)
 smoke:
     Set-Location '{{justfile_directory()}}'; node scripts/map-smoke.mjs
     Set-Location '{{justfile_directory()}}'; node scripts/dashboard-smoke.mjs
     Set-Location '{{justfile_directory()}}'; node scripts/locations-smoke.mjs
+    Set-Location '{{justfile_directory()}}'; node scripts/project-save-smoke.mjs
 
 # Pyright typecheck (same command as CI)
 typecheck:
