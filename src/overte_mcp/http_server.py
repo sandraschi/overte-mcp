@@ -189,7 +189,7 @@ async def health_check():
         "git_sha": GIT_SHA,
         "started_at": _STARTED.isoformat(),
         "uptime_seconds": int(uptime),
-        "tool_count": 23,
+        "tool_count": 29,
         "shutting_down": False,
         "transport": "streamable-http",
         "port": BACKEND_PORT,
@@ -506,7 +506,7 @@ async def diagnostics():
         "server": "overte-mcp",
         "version": __version__,
         "uptime_seconds": int(uptime),
-        "tool_count": 23,
+        "tool_count": 29,
         "tools": [
             {"name": "overte_domain_status"},
             {"name": "overte_bridge_status"},

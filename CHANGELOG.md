@@ -6,6 +6,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-29 - Locations, projects, FastMCP 4; desktop app stops its backend on exit
+
 ### Changed
 - FastMCP pin `>=4.2,<5` (was `>=3.4.4,<4`); the MCP SDK moves from 1.x to 2.x with it.
 - `overte_sampling_assist` plans through the backend's local LLM proxy (`/api/llm/chat`)
@@ -52,6 +54,23 @@ All notable changes to this project will be documented in this file. The format 
 - The PyInstaller sidecar (and so the NSIS app) served an empty prop catalogue and had no
   packaged bridge script: `overte-mcp-backend.spec` now ships `data/props`, `data/scripts`
   and the bridge as `overte_mcp/_data`, like the wheel.
+- Desktop app: closing the window left the backend running and port 11110 taken, so the next
+  start met a stale server. The app stopped only the launcher half of the packaged backend;
+  it now stops the whole process tree on exit (BUG-136). **0.4.1 and 0.4.0 have this defect.**
+- Installer: registering in AI tools no longer overwrites an `overte-mcp` entry that points
+  somewhere else (a source checkout, a `.mcpb`), and uninstalling no longer removes it.
+- `scripts/cua-nsis-config.json` named an executable, install folder and health path the app
+  does not have, so the installer smoke test could not have passed.
+- `/api/health` and the Settings page reported 23 tools; there are 29.
+
+### Not verified
+- The installer was not installed on a clean machine. The app built from this source was
+  started from the build folder: its backend answered `/api/health`, and after closing the
+  window no backend process and no listener on port 11110 remained.
+- Locations hop-in, project saving and the hillside house are untried on a real Overte
+  domain or client, as marked above.
+- The app still shares port 11110 with a dev backend and stops whatever listens there when
+  it starts.
 
 ## [0.4.1] - 2026-12-22 - Desktop app starts again; bundle carries its dependencies
 
