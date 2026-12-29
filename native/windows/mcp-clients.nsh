@@ -22,6 +22,8 @@
 ; Behaviour: the page appears only if at least one supported AI client is detected; its
 ; checkbox is ON by default. Silent (/S) and passive (/P) installs register by default;
 ; pass /NOMCP to skip. The work is done by resources\install-mcp-clients.ps1.
+; An entry of the same name that points elsewhere (a source checkout, a .mcpb) is never
+; overwritten or removed (-OwnedOnly).
 
 !include nsDialogs.nsh
 !include LogicLib.nsh
@@ -73,13 +75,13 @@ Var McpDetected
   ${If} ${Errors}
   ${AndIf} $McpRegState != "0"
     DetailPrint "Registering ${MCP_REG_NAME} in detected AI tools..."
-    nsExec::ExecToLog 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\resources\install-mcp-clients.ps1" -Name "${MCP_REG_NAME}" -Command "$INSTDIR\resources\${MCP_REG_EXE}" -EnvPairs MCP_TRANSPORT=stdio'
+    nsExec::ExecToLog 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\resources\install-mcp-clients.ps1" -Name "${MCP_REG_NAME}" -Command "$INSTDIR\resources\${MCP_REG_EXE}" -OwnedOnly -EnvPairs MCP_TRANSPORT=stdio'
     Pop $R0
   ${EndIf}
 !macroend
 
 !macro McpClientsUnregister
   DetailPrint "Removing ${MCP_REG_NAME} from AI tool configs..."
-  nsExec::ExecToLog 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\resources\install-mcp-clients.ps1" -Name "${MCP_REG_NAME}" -Uninstall'
+  nsExec::ExecToLog 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\resources\install-mcp-clients.ps1" -Name "${MCP_REG_NAME}" -Command "$INSTDIR\resources\${MCP_REG_EXE}" -OwnedOnly -Uninstall'
   Pop $R0
 !macroend
